@@ -7,7 +7,7 @@ import type {
   SurveyQuestion,
   SurveySection,
 } from "@/lib/survey-builder/types";
-import { isJsonQuestionConfig, isNumberQuestionConfig } from "@/lib/survey-builder/types";
+import { isJsonQuestionConfig } from "@/lib/survey-builder/types";
 
 export const QUESTION_TYPES: Array<{ value: QuestionType; label: string }> = [
   { value: "SHORT_TEXT", label: "Short text" },

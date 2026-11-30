@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { getAllPages } from "@/lib/api/all-pages";
 
 import {
   createKebele,
@@ -54,6 +55,16 @@ export function useWoredasQuery(query: WoredaListQuery = {}) {
   });
 }
 
+export function useAllWoredasQuery() {
+  return useQuery({
+    queryKey: ["woredas", "all-options"],
+    queryFn: () => getAllPages(
+      (page, pageSize) => getWoredas({ page, pageSize }),
+      (response) => response.woredas
+    ),
+  });
+}
+
 export function useReligionsQuery(query: PaginatedQuery = {}) {
   return useQuery({
     queryKey: ["religions", query],
@@ -65,6 +76,17 @@ export function useKebelesQuery(query: KebeleListQuery = {}) {
   return useQuery({
     queryKey: ["kebeles", query],
     queryFn: () => getKebeles(query),
+  });
+}
+
+export function useAllKebelesForWoredaQuery(woredaId: string | null) {
+  return useQuery({
+    queryKey: ["kebeles", "all-options", woredaId],
+    queryFn: () => getAllPages(
+      (page, pageSize) => getKebeles({ page, pageSize, woredaId: woredaId! }),
+      (response) => response.kebeles
+    ),
+    enabled: Boolean(woredaId),
   });
 }
 

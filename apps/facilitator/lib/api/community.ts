@@ -123,7 +123,7 @@ export type SHG = {
 export type SHGPayload = {
   name: string;
   description: string;
-  location: string;
+  location?: string | null;
   latitude: number | null;
   longitude: number | null;
   status: EntityStatus;

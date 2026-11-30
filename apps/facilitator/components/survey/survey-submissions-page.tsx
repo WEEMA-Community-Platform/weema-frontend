@@ -1,12 +1,15 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeftIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { sileo } from "sileo";
 
 import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { SelectField } from "@/components/base-data/select-field";
 import { type QuestionTemplate } from "@/components/survey/survey-submission-answer-workspace";
 import { type SectionTemplate } from "@/components/survey/survey-submission-answer-workspace";
 import { SubmissionWorkspacePanel } from "@/components/survey/survey-submission-workspace-panel";
@@ -28,11 +31,13 @@ function useLabelsForTargetType() {
   const t = useTranslations("survey.submissions.targetLabels");
   return (targetType: string | undefined) => {
     const normalized = (targetType ?? "").toUpperCase();
-    if (normalized === "CLUSTER" || normalized === "SELF_HELP_GROUP") {
+    if (normalized === "SELF_HELP_GROUP") {
       return { singular: t("shgSingular"), plural: t("shgPlural") };
     }
-    if (normalized === "FEDERATION")
+    if (normalized === "CLUSTER")
       return { singular: t("clusterSingular"), plural: t("clusterPlural") };
+    if (normalized === "FEDERATION")
+      return { singular: t("federationSingular"), plural: t("federationPlural") };
     if (normalized === "MEMBER")
       return { singular: t("memberSingular"), plural: t("memberPlural") };
     return { singular: t("genericSingular"), plural: t("genericPlural") };
@@ -55,9 +60,11 @@ export function SurveySubmissionsPage({
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const tPage = useTranslations("survey.submissions");
+  const tErrors = useTranslations("survey.submissions.errors");
   const labelsForTargetType = useLabelsForTargetType();
   const selectedSubmissionId = searchParams.get("submissionId");
   const activeTab = searchParams.get("tab") === "start" ? "start" : "submissions";
+  const [selectedAssigneeId, setSelectedAssigneeId] = useState("");
 
   const submissionsQuery = useSurveySubmissionsBySurveyQuery(surveyId);
   const assignmentTargetsQuery = useSurveyAssignmentTargetsQuery(surveyId, {
@@ -76,7 +83,10 @@ export function SurveySubmissionsPage({
       .map(([id, name]) => ({ id, name }))
       .sort((a, b) => a.name.localeCompare(b.name));
   }, [assignmentTargetsQuery.data?.assignmentData, submissionFiltersEligible]);
-  const resolvedAssigneeId = assigneeOptions[0]?.id ?? null;
+  const resolvedAssigneeId =
+    assigneeOptions.some((option) => option.id === selectedAssigneeId)
+      ? selectedAssigneeId
+      : assigneeOptions[0]?.id ?? null;
   const pendingTargetsQuery = useSurveyPendingTargetsByAssigneeQuery(
     surveyId,
     submissionFiltersEligible ? resolvedAssigneeId : null,
@@ -187,13 +197,19 @@ export function SurveySubmissionsPage({
     }
 
     const targetId = submission.targetId || submission.memberId;
-    if (!targetId) return;
+    if (!targetId) {
+      sileo.error({ title: tErrors("unableToStartTitle"), description: tErrors("missingTargetId") });
+      return;
+    }
 
     try {
       const started = await startSubmissionMutation.mutateAsync({ surveyId, targetId });
       openAnswerWorkspace({ ...submission, ...started, id: started.id });
-    } catch {
-      // errors are surfaced by API layer toasts elsewhere
+    } catch (error) {
+      sileo.error({
+        title: tErrors("startFailedTitle"),
+        description: error instanceof Error ? error.message : tErrors("startFailedMessage"),
+      });
     }
   };
 
@@ -268,26 +284,45 @@ export function SurveySubmissionsPage({
           }}
         />
       ) : activeTab === "start" ? (
-        <MemberSubmissionsTableCard
-          titleOverride={tPage("pending.title")}
-          emptyMessageOverride={
-            resolvedAssigneeId
-              ? tPage("pending.empty")
-              : tPage("pending.selectAssignee")
-          }
-          targetLabelSingular={targetLabelSingular}
-          targetLabelPlural={targetLabelPlural}
-          submissions={pendingSubmissions}
-          loading={pendingTargetsQuery.isLoading}
-          isError={pendingTargetsQuery.isError}
-          errorMessage={
-            pendingTargetsQuery.error instanceof Error
-              ? pendingTargetsQuery.error.message
-              : tPage("pending.loadError")
-          }
-          onRetry={() => pendingTargetsQuery.refetch()}
-          onPrimaryAction={(submission) => void handlePrimaryAction(submission)}
-        />
+        <div className="space-y-4">
+          {assigneeOptions.length > 0 && (
+            <div className="max-w-sm space-y-1.5">
+              <Label htmlFor="survey-assignee">{tPage("pending.assigneePlaceholder")}</Label>
+              <SelectField
+                id="survey-assignee"
+                value={resolvedAssigneeId ?? ""}
+                placeholder={tPage("pending.assigneePlaceholder")}
+                options={assigneeOptions.map((option) => ({ value: option.id, label: option.name }))}
+                onValueChange={setSelectedAssigneeId}
+              />
+            </div>
+          )}
+          <MemberSubmissionsTableCard
+            titleOverride={tPage("pending.title")}
+            emptyMessageOverride={
+              resolvedAssigneeId
+                ? tPage("pending.empty")
+                : tPage("pending.selectAssignee")
+            }
+            targetLabelSingular={targetLabelSingular}
+            targetLabelPlural={targetLabelPlural}
+            submissions={pendingSubmissions}
+            loading={pendingTargetsQuery.isLoading || assignmentTargetsQuery.isLoading}
+            isError={pendingTargetsQuery.isError || assignmentTargetsQuery.isError}
+            errorMessage={
+              pendingTargetsQuery.error instanceof Error
+                ? pendingTargetsQuery.error.message
+                : assignmentTargetsQuery.error instanceof Error
+                  ? assignmentTargetsQuery.error.message
+                  : tPage("pending.loadError")
+            }
+            onRetry={() => {
+              void assignmentTargetsQuery.refetch();
+              if (resolvedAssigneeId) void pendingTargetsQuery.refetch();
+            }}
+            onPrimaryAction={(submission) => void handlePrimaryAction(submission)}
+          />
+        </div>
       ) : (
         <>
           <MemberSubmissionsTableCard

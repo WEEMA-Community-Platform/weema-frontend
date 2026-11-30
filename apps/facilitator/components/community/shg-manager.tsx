@@ -9,7 +9,7 @@ import {
   useCreateSHGMutation,
   useSHGsQuery,
 } from "@/hooks/use-community";
-import { useKebelesQuery, useWoredasQuery } from "@/hooks/use-base-data";
+import { useAllKebelesForWoredaQuery, useAllWoredasQuery } from "@/hooks/use-base-data";
 import { useCurrentUser } from "@/hooks/use-user";
 import type { SHG } from "@/lib/api/community";
 import {
@@ -60,8 +60,10 @@ export function SHGManager() {
   const [viewingId, setViewingId] = useState<string | null>(null);
 
   const shgsQuery = useSHGsQuery({ page, pageSize: 12, searchQuery });
-  const { data: woredaData } = useWoredasQuery({ page: 1, pageSize: 200, searchQuery: "" });
-  const { data: kebeleData } = useKebelesQuery({ page: 1, pageSize: 200, searchQuery: "" });
+  const { data: woredas } = useAllWoredasQuery();
+  const { data: kebeles } = useAllKebelesForWoredaQuery(
+    woredaId === "none" ? null : woredaId
+  );
   const { data: currentUserData } = useCurrentUser();
 
   const createMutation = useCreateSHGMutation();
@@ -69,16 +71,16 @@ export function SHGManager() {
   const woredaOptions = useMemo(
     () => [
       { value: "none", label: tForm("options.noWoreda") },
-      ...(woredaData?.woredas ?? []).map((w: { id: string; name: string }) => ({ value: w.id, label: w.name })),
+      ...(woredas ?? []).map((w) => ({ value: w.id, label: w.name })),
     ],
-    [woredaData?.woredas, tForm]
+    [woredas, tForm]
   );
   const kebeleOptions = useMemo(
     () => [
       { value: "none", label: tForm("options.noKebele") },
-      ...(kebeleData?.kebeles ?? []).map((k: { id: string; name: string }) => ({ value: k.id, label: k.name })),
+      ...(kebeles ?? []).map((k) => ({ value: k.id, label: k.name })),
     ],
-    [kebeleData?.kebeles, tForm]
+    [kebeles, tForm]
   );
 
   const resetForm = () => {
@@ -116,13 +118,6 @@ export function SHGManager() {
       });
       return;
     }
-    if (!location.trim()) {
-      sileo.warning({
-        title: tToasts("missingLocationTitle"),
-        description: tToasts("missingLocationMessage"),
-      });
-      return;
-    }
     if (!woredaId || woredaId === "none") {
       sileo.warning({
         title: tToasts("missingWoredaTitle"),
@@ -130,7 +125,7 @@ export function SHGManager() {
       });
       return;
     }
-    if (!kebeleId || kebeleId === "none") {
+    if (!kebeleId || kebeleId === "none" || !kebeles?.some((k) => k.id === kebeleId)) {
       sileo.warning({
         title: tToasts("missingKebeleTitle"),
         description: tToasts("missingKebeleMessage"),
@@ -158,7 +153,7 @@ export function SHGManager() {
       const result = await createMutation.mutateAsync({
         name: name.trim(),
         description: description.trim(),
-        location: location.trim(),
+        ...(location.trim() ? { location: location.trim() } : {}),
         status,
         woredaId,
         kebeleId,
@@ -294,7 +289,10 @@ export function SHGManager() {
         setLocation={setLocation}
         setDateEstablished={setDateEstablished}
         setStatus={setStatus}
-        setWoredaId={setWoredaId}
+        setWoredaId={(value) => {
+          setWoredaId(value);
+          setKebeleId("none");
+        }}
         setKebeleId={setKebeleId}
         handleManualCoordinateInput={handleManualCoordinateInput}
         onSubmit={submitForm}

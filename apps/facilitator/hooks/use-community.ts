@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { getAllPages } from "@/lib/api/all-pages";
 
 import {
   addClustersToFederation,
@@ -181,6 +182,16 @@ export function useSHGsQuery(query: SHGListQuery = {}) {
   return useQuery({
     queryKey: ["shgs", query],
     queryFn: () => getSHGs(query),
+  });
+}
+
+export function useAllSHGsQuery() {
+  return useQuery({
+    queryKey: ["shgs", "all-options"],
+    queryFn: () => getAllPages(
+      (page, pageSize) => getSHGs({ page, pageSize }),
+      (response) => response.selfHelpGroups
+    ),
   });
 }
 

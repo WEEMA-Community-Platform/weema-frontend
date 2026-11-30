@@ -279,7 +279,6 @@ export function SHGFormDialog({
               <div className="space-y-1.5">
                 <Label htmlFor="shg-location">
                   {tForm("locationLabel")}
-                  <RequiredStar />
                 </Label>
                 <Input
                   id="shg-location"
@@ -288,7 +287,6 @@ export function SHGFormDialog({
                   onChange={(e) => setLocation(e.target.value)}
                   className={inputClass}
                   autoComplete="off"
-                  required
                 />
               </div>
               <div className="space-y-1.5">

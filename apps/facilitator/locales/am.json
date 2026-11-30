@@ -481,6 +481,12 @@
         "selectAssignee": "የሚጠብቁ ዒላማዎችን ለማየት የራስ አገዝ ቡድን ይምረጡ።",
         "assigneePlaceholder": "የራስ አገዝ ቡድን ይምረጡ"
       },
+      "errors": {
+        "unableToStartTitle": "ዳሰሳውን መጀመር አልተቻለም",
+        "missingTargetId": "ለዚህ ዒላማ መለያ የለውም። ገጹን ያድሱ ወይም አስተዳዳሪን ያነጋግሩ።",
+        "startFailedTitle": "ዳሰሳውን መጀመር አልተቻለም",
+        "startFailedMessage": "እባክዎ እንደገና ይሞክሩ።"
+      },
       "status": {
         "submitted": "ገብቷል",
         "notStarted": "አልተጀመረም",
@@ -497,6 +503,8 @@
         "shgPlural": "SHGዎች",
         "clusterSingular": "ክላስተር",
         "clusterPlural": "ክላስተሮች",
+        "federationSingular": "ፌዴሬሽን",
+        "federationPlural": "ፌዴሬሽኖች",
         "memberSingular": "አባል",
         "memberPlural": "አባላት",
         "genericSingular": "ዒላማ",

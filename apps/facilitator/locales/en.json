@@ -481,6 +481,12 @@
         "selectAssignee": "No assigned self-help group found for this survey.",
         "assigneePlaceholder": "Select self-help group"
       },
+      "errors": {
+        "unableToStartTitle": "Cannot start survey",
+        "missingTargetId": "This target has no ID. Refresh the page or contact an administrator.",
+        "startFailedTitle": "Could not start survey",
+        "startFailedMessage": "Please try again."
+      },
       "status": {
         "submitted": "Submitted",
         "notStarted": "Not started",
@@ -497,6 +503,8 @@
         "shgPlural": "SHGs",
         "clusterSingular": "cluster",
         "clusterPlural": "clusters",
+        "federationSingular": "federation",
+        "federationPlural": "federations",
         "memberSingular": "member",
         "memberPlural": "members",
         "genericSingular": "target",

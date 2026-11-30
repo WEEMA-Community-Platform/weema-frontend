@@ -332,11 +332,13 @@ function normalizeSurveySubmissionFromSurveyListApi(
 ): SurveySubmissionRecord {
   const selfHelpGroupId = (raw.selfHelpGroupId as string | null | undefined) ?? null;
   const memberId = (raw.memberId as string | null | undefined) ?? null;
-  const isShgRow = Boolean(selfHelpGroupId);
-  const assignTargetId = isShgRow ? selfHelpGroupId : memberId;
-  const assignTargetName = isShgRow
-    ? ((raw.selfHelpGroupName as string | null | undefined) ?? null)
-    : ((raw.memberName as string | null | undefined) ?? null);
+  const clusterId = (raw.clusterId as string | null | undefined) ?? null;
+  const assignTargetId = memberId ?? selfHelpGroupId ?? clusterId;
+  const assignTargetName = memberId
+    ? ((raw.memberName as string | null | undefined) ?? null)
+    : selfHelpGroupId
+      ? ((raw.selfHelpGroupName as string | null | undefined) ?? null)
+      : ((raw.clusterName as string | null | undefined) ?? null);
 
   return {
     id: String(raw.id ?? ""),
@@ -347,7 +349,7 @@ function normalizeSurveySubmissionFromSurveyListApi(
     memberName: (raw.memberName as string | null | undefined) ?? null,
     selfHelpGroupId,
     selfHelpGroupName: (raw.selfHelpGroupName as string | null | undefined) ?? null,
-    clusterId: (raw.clusterId as string | null | undefined) ?? null,
+    clusterId,
     clusterName: (raw.clusterName as string | null | undefined) ?? null,
     submissionStatus: (raw.submissionStatus as SubmissionStatus) ?? "NOT_STARTED",
     startedAt: (raw.startedAt as string | null | undefined) ?? null,
@@ -360,7 +362,7 @@ function normalizeSurveySubmissionFromSurveyListApi(
     targetName: (raw.targetName as string | undefined) ?? assignTargetName ?? undefined,
     targetType:
       (raw.targetType as string | undefined) ??
-      (isShgRow ? "SELF_HELP_GROUP" : memberId ? "MEMBER" : undefined),
+      (memberId ? "MEMBER" : selfHelpGroupId ? "SELF_HELP_GROUP" : clusterId ? "CLUSTER" : undefined),
     createdAt: raw.createdAt as string | undefined,
     updatedAt: raw.updatedAt as string | undefined,
   };

@@ -1,6 +1,7 @@
 "use client"
 
 import { useLogoutMutation } from "@weema/auth/react-query"
+import { useQueryClient } from "@tanstack/react-query"
 import { LogOutIcon, ChevronsUpDownIcon, UserCircle2Icon } from "lucide-react"
 import { useTranslations } from "next-intl"
 import { useRouter } from "next/navigation"
@@ -35,6 +36,7 @@ export function NavUser({
 }) {
   const { isMobile } = useSidebar()
   const router = useRouter()
+  const queryClient = useQueryClient()
   const logoutMutation = useLogoutMutation({ baseUrl: "/api/auth" })
   const t = useTranslations("nav.user")
 
@@ -52,8 +54,8 @@ export function NavUser({
         title: t("loggedOut"),
         description: result.message || t("loggedOutMessage"),
       })
-      router.push("/login")
-      router.refresh()
+      queryClient.removeQueries()
+      window.location.assign("/login")
     } catch (error) {
       sileo.error({
         title: t("logoutFailed"),
