@@ -1167,11 +1167,12 @@
         "savedMessage": "የገቢ መልሶች በተሳካ ሁኔታ ተዘምነዋል።",
         "saveErrorTitle": "መልሶችን ማስቀመጥ አልተቻለም",
         "unexpected": "ያልተጠበቀ ስህተት",
-        "incompleteTitle": "በመጀመሪያ ሁሉንም ጥያቄዎች ያጠናቅቁ",
-        "incompleteMessage": "ከመስጠት በፊት ሁሉንም ጥያቄዎች ይመልሱ።",
+        "incompleteTitle": "በመጀመሪያ ግዴታ የሆኑ ጥያቄዎችን ያጠናቅቁ",
+        "incompleteMessage": "ከማስገባትዎ በፊት ግዴታ የሆኑ ጥያቄዎችን ይመልሱ።",
         "submittedTitle": "ገቢ ተጠናቋል",
         "submittedMessage": "ገቢ በተሳካ ሁኔታ ተልኳል።",
-        "submitErrorTitle": "ማስገባት አልተቻለም"
+        "submitErrorTitle": "ማስገባት አልተቻለም",
+        "numberRangeBlockedDescription": "አንድ ወይም ብዙ የቁጥር መልሶች ልክ ያልሆኑ ወይም ከተፈቀደው በላይ/በታች ናቸው። እባክዎ እነዚህን መስኮች ያዘምኑና እንደገና ያስቀምጡ።"
       }
     },
     "preview": {

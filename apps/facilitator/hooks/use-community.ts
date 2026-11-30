@@ -178,20 +178,22 @@ export function useDeleteClusterMutation() {
 
 // ─── SHG hooks ────────────────────────────────────────────────────────────────
 
-export function useSHGsQuery(query: SHGListQuery = {}) {
+export function useSHGsQuery(query: SHGListQuery = {}, options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: ["shgs", query],
     queryFn: () => getSHGs(query),
+    enabled: options?.enabled ?? true,
   });
 }
 
-export function useAllSHGsQuery() {
+export function useAllSHGsQuery(facilitatorId: string | undefined) {
   return useQuery({
-    queryKey: ["shgs", "all-options"],
+    queryKey: ["shgs", "all-options", facilitatorId],
     queryFn: () => getAllPages(
-      (page, pageSize) => getSHGs({ page, pageSize }),
+      (page, pageSize) => getSHGs({ page, pageSize, facilitatorId }),
       (response) => response.selfHelpGroups
     ),
+    enabled: Boolean(facilitatorId),
   });
 }
 

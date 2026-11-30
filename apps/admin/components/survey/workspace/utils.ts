@@ -57,6 +57,11 @@ function isNumberWithinBounds(valueStr: string, bounds: { min?: number; max?: nu
   return true;
 }
 
+export function isNumberDraftSaveable(question: WorkspaceQuestion, draft: AnswerDraft): boolean {
+  if (question.questionType.toUpperCase() !== "NUMBER" || !draft.numberValue.trim()) return true;
+  return isNumberWithinBounds(draft.numberValue, getNumberAnswerBounds(question));
+}
+
 function getInitialDraft(answer: SurveySubmissionAnswer): AnswerDraft {
   return {
     textValue: answer.answerText ?? "",
@@ -116,11 +121,7 @@ export function getInitialDraftFromQuestion(question: WorkspaceQuestion): Answer
 export function isQuestionAnswered(question: WorkspaceQuestion, draft: AnswerDraft): boolean {
   const type = question.questionType.toUpperCase();
   if (type === "NUMBER") {
-    const bounds = getNumberAnswerBounds(question);
-    if (bounds.min === undefined && bounds.max === undefined) {
-      return draft.numberValue.trim() !== "";
-    }
-    return isNumberWithinBounds(draft.numberValue, bounds);
+    return isNumberWithinBounds(draft.numberValue, getNumberAnswerBounds(question));
   }
   if (type === "DATE") return draft.dateValue.trim() !== "";
   if (type === "BOOLEAN") return draft.booleanValue !== "";
@@ -135,11 +136,34 @@ export function isQuestionAnswered(question: WorkspaceQuestion, draft: AnswerDra
       .filter(Boolean).length > 0;
   }
   if (type === "JSON") {
-    if (Array.isArray(draft.jsonValue)) return draft.jsonValue.length > 0;
-    if (isRecord(draft.jsonValue)) return Object.keys(draft.jsonValue).length > 0;
-    return Boolean(draft.jsonValue);
+    const config = question.questionConfig;
+    if (config && isJsonQuestionConfig(config)) {
+      if (config.jsonType === "GRID") {
+        const gridValue = draft.jsonValue;
+        if (!isRecord(gridValue) || config.rows.length === 0) return false;
+        return config.rows.every((row) =>
+          hasMeaningfulJsonValue(gridValue[row.key || row.label])
+        );
+      }
+      const rows = Array.isArray(draft.jsonValue)
+        ? draft.jsonValue.filter(isRecord)
+        : [];
+      if (rows.length < Math.max(1, config.minRows)) return false;
+      const requiredColumns = config.columns.filter((column) => column.required);
+      return rows.some(hasMeaningfulJsonValue) && rows.every((row) =>
+        requiredColumns.every((column) => hasMeaningfulJsonValue(row[column.key || column.label]))
+      );
+    }
+    return hasMeaningfulJsonValue(draft.jsonValue);
   }
   return draft.textValue.trim() !== "";
+}
+
+function hasMeaningfulJsonValue(value: unknown): boolean {
+  if (Array.isArray(value)) return value.some(hasMeaningfulJsonValue);
+  if (isRecord(value)) return Object.values(value).some(hasMeaningfulJsonValue);
+  if (typeof value === "string") return value.trim().length > 0;
+  return value !== null && value !== undefined;
 }
 
 export function buildSubmissionAnswerPayload(question: WorkspaceQuestion, draft: AnswerDraft) {

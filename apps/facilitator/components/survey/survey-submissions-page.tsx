@@ -142,6 +142,7 @@ export function SurveySubmissionsPage({
         sectionKey: section.id ?? section.clientId,
         questionText: question.questionText,
         questionType: question.questionType,
+        required: question.required,
         questionConfig: question.questionConfig,
         options: question.options.map((option) => ({
           id: option.id,
@@ -267,13 +268,22 @@ export function SurveySubmissionsPage({
         <SubmissionWorkspacePanel
           selectedSubmissionId={selectedSubmissionId}
           loading={detailQuery.isLoading || surveyDetailQuery.isLoading}
-          isError={detailQuery.isError}
-          errorMessage={detailQuery.error instanceof Error ? detailQuery.error.message : undefined}
+          isError={detailQuery.isError || surveyDetailQuery.isError}
+          errorMessage={
+            detailQuery.error instanceof Error
+              ? detailQuery.error.message
+              : surveyDetailQuery.error instanceof Error
+                ? surveyDetailQuery.error.message
+                : undefined
+          }
           targetLabelSingular={targetLabelSingular}
           selectedSubmission={selectedSubmission}
           sectionTemplates={sectionTemplates}
           questionTemplates={questionTemplates}
-          onRetry={() => detailQuery.refetch()}
+          onRetry={() => {
+            void detailQuery.refetch();
+            void surveyDetailQuery.refetch();
+          }}
           onBackToTable={backToTable}
           onSubmissionUpdated={async () => {
             await Promise.all([

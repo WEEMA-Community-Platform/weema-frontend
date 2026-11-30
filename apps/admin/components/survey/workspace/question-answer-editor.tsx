@@ -20,6 +20,7 @@ type Props = {
 
 export function QuestionAnswerEditor({ question, index, draft, onDraftChange }: Props) {
   const t = useTranslations("survey.workspace");
+  const tPreview = useTranslations("survey.preview");
   const type = question.questionType.toUpperCase();
   const numberBounds = type === "NUMBER" ? getNumberAnswerBounds(question) : null;
   const options = question.options;
@@ -41,7 +42,12 @@ export function QuestionAnswerEditor({ question, index, draft, onDraftChange }: 
           {normalizeQuestionType(question.questionType)}
         </Badge>
       </div>
-      <p className="mt-2 text-sm text-foreground">{question.questionText}</p>
+      <p className="mt-2 text-sm text-foreground">
+        {question.questionText}{" "}
+        <span className="text-xs font-normal text-muted-foreground">
+          ({tPreview(question.required ? "required" : "optional")})
+        </span>
+      </p>
       <div className="mt-3 space-y-2">
         <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{t("answer")}</p>
         <div className="w-full max-w-2xl">

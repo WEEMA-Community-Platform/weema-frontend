@@ -11,6 +11,7 @@ import {
 } from "@/hooks/use-members";
 import { useReligionsQuery } from "@/hooks/use-base-data";
 import { useAllSHGsQuery } from "@/hooks/use-community";
+import { useCurrentUser } from "@/hooks/use-user";
 import type { Member } from "@/lib/api/members";
 import { useListEmptyMessage } from "@/components/base-data/shared";
 import { MemberCreateDialog } from "@/components/community/members/member-create-dialog";
@@ -62,7 +63,8 @@ export function MemberManager() {
   });
 
   const { data: religionsData } = useReligionsQuery({ page: 1, pageSize: 200 });
-  const { data: allShgs } = useAllSHGsQuery();
+  const { data: currentUserData } = useCurrentUser();
+  const { data: allShgs } = useAllSHGsQuery(currentUserData?.user?.id);
 
   const religionOptions = useMemo(
     () => (religionsData?.religions ?? []).map((r) => ({ value: r.id, label: r.name })),

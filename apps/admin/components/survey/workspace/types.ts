@@ -7,6 +7,7 @@ export type WorkspaceQuestion = {
   questionId?: string;
   questionText: string;
   questionType: string;
+  required: boolean;
   questionConfig?: JsonQuestionConfig | NumberQuestionConfig;
   options: Array<{ id?: string; text: string; isExclusive?: boolean }>;
 };

@@ -32,6 +32,7 @@ export type QuestionTemplate = {
   sectionKey: string;
   questionText: string;
   questionType: string;
+  required: boolean;
   questionConfig?: JsonQuestionConfig | NumberQuestionConfig;
   options: Array<{ id?: string; clientId: string; text: string; isExclusive?: boolean }>;
   showConditions: Array<{
@@ -62,6 +63,7 @@ type WorkspaceQuestion = {
   sectionKey: string;
   questionText: string;
   questionType: string;
+  required: boolean;
   questionConfig?: JsonQuestionConfig | NumberQuestionConfig;
   options: Array<{ id?: string; clientId: string; text: string; isExclusive?: boolean }>;
   showConditions: QuestionTemplate["showConditions"];
@@ -721,6 +723,7 @@ function QuestionAnswerEditor({
   onDraftChange: (patch: Partial<AnswerDraft>) => void;
 }) {
   const t = useTranslations("survey.workspace");
+  const tPreview = useTranslations("survey.preview");
   const type = question.questionType.toUpperCase();
   const numberBounds = type === "NUMBER" ? getNumberAnswerBounds(question) : null;
   const numberBoundsActive = numberBounds ? numberBoundsAreActive(numberBounds) : false;
@@ -750,7 +753,12 @@ function QuestionAnswerEditor({
           {normalizeQuestionType(question.questionType)}
         </Badge>
       </div>
-      <p className="mt-2 text-sm text-foreground">{question.questionText}</p>
+      <p className="mt-2 text-sm text-foreground">
+        {question.questionText}{" "}
+        <span className="text-xs font-normal text-muted-foreground">
+          ({tPreview(question.required ? "required" : "optional")})
+        </span>
+      </p>
       <div className="mt-3 space-y-2">
         <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
           {t("answer")}
@@ -992,11 +1000,34 @@ function isQuestionAnswered(question: WorkspaceQuestion, draft: AnswerDraft): bo
       .filter(Boolean).length > 0;
   }
   if (type === "JSON") {
-    if (Array.isArray(draft.jsonValue)) return draft.jsonValue.length > 0;
-    if (isRecord(draft.jsonValue)) return Object.keys(draft.jsonValue).length > 0;
-    return Boolean(draft.jsonValue);
+    const config = question.questionConfig;
+    if (config && isJsonQuestionConfig(config)) {
+      if (config.jsonType === "GRID") {
+        const gridValue = draft.jsonValue;
+        if (!isRecord(gridValue) || config.rows.length === 0) return false;
+        return config.rows.every((row) =>
+          hasMeaningfulJsonValue(gridValue[row.key || row.label])
+        );
+      }
+      const rows = Array.isArray(draft.jsonValue)
+        ? draft.jsonValue.filter(isRecord)
+        : [];
+      if (rows.length < Math.max(1, config.minRows)) return false;
+      const requiredColumns = config.columns.filter((column) => column.required);
+      return rows.some(hasMeaningfulJsonValue) && rows.every((row) =>
+        requiredColumns.every((column) => hasMeaningfulJsonValue(row[column.key || column.label]))
+      );
+    }
+    return hasMeaningfulJsonValue(draft.jsonValue);
   }
   return draft.textValue.trim() !== "";
+}
+
+function hasMeaningfulJsonValue(value: unknown): boolean {
+  if (Array.isArray(value)) return value.some(hasMeaningfulJsonValue);
+  if (isRecord(value)) return Object.values(value).some(hasMeaningfulJsonValue);
+  if (typeof value === "string") return value.trim().length > 0;
+  return value !== null && value !== undefined;
 }
 
 function buildSubmissionAnswerPayload(question: WorkspaceQuestion, draft: AnswerDraft) {
@@ -1119,6 +1150,7 @@ export function SurveySubmissionAnswerWorkspace({
       sectionKey: template.sectionKey,
       questionText: template.questionText,
       questionType: template.questionType,
+      required: template.required,
       questionConfig: template.questionConfig,
       options: template.options,
       showConditions: template.showConditions,
@@ -1136,6 +1168,7 @@ export function SurveySubmissionAnswerWorkspace({
         sectionKey: "__orphans__",
         questionText: answer.questionText,
         questionType: answer.questionType,
+        required: false,
         questionConfig: undefined,
         options: answer.selectedOptions.map((option) => ({
           id: option.optionId,
@@ -1207,18 +1240,21 @@ export function SurveySubmissionAnswerWorkspace({
   const isSaving = saveAnswerMutation.isPending || updateAnswerMutation.isPending;
   const isSubmitting = submitSubmissionMutation.isPending;
   const dirtyCount = Object.keys(dirtyQuestionKeys).length;
+  const submissionStatus = submission.submissionStatus?.trim().toUpperCase() ?? "";
+  const isReadOnly =
+    Boolean(submission.locked) || submissionStatus === "SUBMITTED" || submissionStatus === "FINISHED";
   const displayTargetName =
     submission.targetName ||
     submission.selfHelpGroupName ||
     submission.memberName ||
     t("unknownTarget", { target: resolvedTargetLabel });
-  const allQuestionsCompleted = visibleQuestions.every((question) =>
-    isQuestionAnswered(question, getDraft(question))
-  );
+  const allQuestionsCompleted =
+    questionTemplates.length > 0 &&
+    visibleQuestions.every((question) => !question.required || isQuestionAnswered(question, getDraft(question)));
 
   const persistDirtyAnswers = async () => {
     const dirtyKeys = Object.keys(dirtyQuestionKeys);
-    if (dirtyKeys.length === 0) return;
+    if (dirtyKeys.length === 0) return true;
 
     for (const questionKey of dirtyKeys) {
       const question = questions.find((item) => item.key === questionKey);
@@ -1228,7 +1264,7 @@ export function SurveySubmissionAnswerWorkspace({
           title: t("toasts.numberRangeBlockedTitle"),
           description: t("toasts.numberRangeBlockedDescription"),
         });
-        return;
+        return false;
       }
     }
 
@@ -1257,11 +1293,13 @@ export function SurveySubmissionAnswerWorkspace({
     if (onSubmissionUpdated) {
       await onSubmissionUpdated();
     }
+    return true;
   };
 
   const handleSaveChanges = async () => {
+    if (isReadOnly) return;
     try {
-      await persistDirtyAnswers();
+      if (!(await persistDirtyAnswers())) return;
       sileo.success({
         title: t("toasts.savedTitle"),
         description: t("toasts.savedMessage"),
@@ -1275,6 +1313,7 @@ export function SurveySubmissionAnswerWorkspace({
   };
 
   const handleSubmit = async () => {
+    if (isReadOnly) return;
     try {
       if (!allQuestionsCompleted) {
         sileo.warning({
@@ -1283,7 +1322,7 @@ export function SurveySubmissionAnswerWorkspace({
         });
         return;
       }
-      await persistDirtyAnswers();
+      if (!(await persistDirtyAnswers())) return;
       const result = await submitSubmissionMutation.mutateAsync(submission.id);
       if (onSubmissionUpdated) {
         await onSubmissionUpdated();
@@ -1310,7 +1349,7 @@ export function SurveySubmissionAnswerWorkspace({
         <Button type="button" variant="outline" onClick={onBackToTable}>
           {t("backToTable")}
         </Button>
-        <div className="flex items-center gap-2">
+        {!isReadOnly ? <div className="flex items-center gap-2">
           <Button
             type="button"
             onClick={() => void handleSaveChanges()}
@@ -1332,7 +1371,7 @@ export function SurveySubmissionAnswerWorkspace({
               {isSubmitting ? t("submitting") : t("submitSubmission")}
             </Button>
           ) : null}
-        </div>
+        </div> : null}
       </div>
 
       <Card className="border-primary/10">
@@ -1371,7 +1410,7 @@ export function SurveySubmissionAnswerWorkspace({
               {t("noQuestions")}
             </div>
           ) : (
-            <div className="space-y-3">
+            <fieldset disabled={isReadOnly} className="space-y-3">
               {pageQuestions.map((question, index) => (
                 <QuestionAnswerEditor
                   key={question.key}
@@ -1381,7 +1420,7 @@ export function SurveySubmissionAnswerWorkspace({
                   onDraftChange={(patch) => updateDraft(question.key, patch)}
                 />
               ))}
-            </div>
+            </fieldset>
           )}
 
           {totalPages > 1 ? (

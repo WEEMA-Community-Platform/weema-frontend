@@ -24,6 +24,7 @@ import {
   buildSubmissionAnswerPayload,
   formatDateTime,
   getInitialDraftFromQuestion,
+  isNumberDraftSaveable,
   isQuestionAnswered,
 } from "@/components/survey/workspace/utils";
 
@@ -32,6 +33,7 @@ export type QuestionTemplate = {
   questionId?: string;
   questionText: string;
   questionType: string;
+  required: boolean;
   questionConfig?: JsonQuestionConfig | NumberQuestionConfig;
   options: Array<{ id?: string; text: string; isExclusive?: boolean }>;
 };
@@ -75,6 +77,7 @@ export function SurveySubmissionAnswerWorkspace({
       questionId: template.questionId,
       questionText: template.questionText,
       questionType: template.questionType,
+      required: template.required,
       questionConfig: template.questionConfig,
       options: template.options,
     }));
@@ -89,6 +92,7 @@ export function SurveySubmissionAnswerWorkspace({
         questionId: answer.questionId,
         questionText: answer.questionText,
         questionType: answer.questionType,
+        required: false,
         questionConfig: undefined,
         options: answer.selectedOptions.map((option) => ({
           id: option.optionId,
@@ -128,17 +132,29 @@ export function SurveySubmissionAnswerWorkspace({
 
   const isSaving = saveAnswerMutation.isPending || updateAnswerMutation.isPending;
   const isSubmitting = submitSubmissionMutation.isPending;
+  const submissionStatus = submission.submissionStatus?.trim().toUpperCase() ?? "";
+  const isReadOnly =
+    isViewerAdmin || Boolean(submission.locked) || submissionStatus === "SUBMITTED" || submissionStatus === "FINISHED";
   const dirtyCount = Object.keys(dirtyQuestionKeys).length;
   const displayTargetName =
     submission.targetName ||
     submission.selfHelpGroupName ||
     submission.memberName ||
     t("unknownTarget", { target: resolvedTargetLabel });
-  const allQuestionsCompleted = questions.every((question) => isQuestionAnswered(question, getDraft(question)));
+  const allQuestionsCompleted =
+    questionTemplates.length > 0 &&
+    questions.every((question) => !question.required || isQuestionAnswered(question, getDraft(question)));
 
   const persistDirtyAnswers = async () => {
     const dirtyKeys = Object.keys(dirtyQuestionKeys);
     if (dirtyKeys.length === 0) return;
+
+    for (const questionKey of dirtyKeys) {
+      const question = questions.find((item) => item.key === questionKey);
+      if (question && !isNumberDraftSaveable(question, getDraft(question))) {
+        throw new Error(t("toasts.numberRangeBlockedDescription"));
+      }
+    }
 
     for (const questionKey of dirtyKeys) {
       const question = questions.find((item) => item.key === questionKey);
@@ -166,6 +182,7 @@ export function SurveySubmissionAnswerWorkspace({
   };
 
   const handleSaveChanges = async () => {
+    if (isReadOnly) return;
     try {
       await persistDirtyAnswers();
       sileo.success({
@@ -181,6 +198,7 @@ export function SurveySubmissionAnswerWorkspace({
   };
 
   const handleSubmit = async () => {
+    if (isReadOnly) return;
     try {
       if (!allQuestionsCompleted) {
         sileo.warning({
@@ -214,7 +232,7 @@ export function SurveySubmissionAnswerWorkspace({
         <Button type="button" variant="outline" onClick={onBackToTable}>
           {t("backToTable")}
         </Button>
-        {!isViewerAdmin ? <div className="flex items-center gap-2">
+        {!isReadOnly ? <div className="flex items-center gap-2">
           <Button
             type="button"
             onClick={() => void handleSaveChanges()}
@@ -271,7 +289,7 @@ export function SurveySubmissionAnswerWorkspace({
               {t("noQuestions")}
             </div>
           ) : (
-            <fieldset disabled={isViewerAdmin} className="space-y-3">
+            <fieldset disabled={isReadOnly} className="space-y-3">
               {pageQuestions.map((question, index) => (
                 <QuestionAnswerEditor
                   key={question.key}

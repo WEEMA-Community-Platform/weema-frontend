@@ -59,12 +59,16 @@ export function SHGManager() {
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [viewingId, setViewingId] = useState<string | null>(null);
 
-  const shgsQuery = useSHGsQuery({ page, pageSize: 12, searchQuery });
+  const currentUserQuery = useCurrentUser();
+  const facilitatorId = currentUserQuery.data?.user?.id;
+  const shgsQuery = useSHGsQuery(
+    { page, pageSize: 12, searchQuery, facilitatorId },
+    { enabled: Boolean(facilitatorId) }
+  );
   const { data: woredas } = useAllWoredasQuery();
   const { data: kebeles } = useAllKebelesForWoredaQuery(
     woredaId === "none" ? null : woredaId
   );
-  const { data: currentUserData } = useCurrentUser();
 
   const createMutation = useCreateSHGMutation();
 
@@ -139,7 +143,6 @@ export function SHGManager() {
       });
       return;
     }
-    const facilitatorId = currentUserData?.user?.id;
     if (!facilitatorId) {
       sileo.warning({
         title: tToasts("missingFacilitatorTitle"),
@@ -198,21 +201,26 @@ export function SHGManager() {
         addLabel={tPage("addButton")}
       />
 
-      {shgsQuery.isLoading ? (
+      {currentUserQuery.isLoading || shgsQuery.isLoading ? (
         <CommunityCardSkeleton rowCount={4} />
-      ) : shgsQuery.isError ? (
+      ) : currentUserQuery.isError || shgsQuery.isError ? (
         <div className="rounded-xl border border-primary/10 bg-card px-6 py-12 text-center">
           <p className="text-sm text-muted-foreground">
-            {shgsQuery.error instanceof Error
-              ? shgsQuery.error.message
-              : tPage("loadError")}
+            {currentUserQuery.error instanceof Error
+              ? currentUserQuery.error.message
+              : shgsQuery.error instanceof Error
+                ? shgsQuery.error.message
+                : tPage("loadError")}
           </p>
           <Button
             type="button"
             size="sm"
             variant="outline"
             className="mt-4"
-            onClick={() => shgsQuery.refetch()}
+            onClick={() => {
+              void currentUserQuery.refetch();
+              if (facilitatorId) void shgsQuery.refetch();
+            }}
           >
             {tActions("retry")}
           </Button>
