@@ -88,6 +88,7 @@
       "shg": "Self-Help Groups",
       "members": "Members",
       "survey": "Survey",
+      "exports": "Export Downloads",
       "analytics": "Analytics",
       "surveys": "Surveys",
       "userManagement": "User Management"
@@ -104,6 +105,11 @@
     }
   },
   "sections": {
+    "exports": {
+      "group": "Exports",
+      "label": "Export Downloads",
+      "description": "Download your prepared CSV files."
+    },
     "region": {
       "group": "Base Data",
       "label": "Regions",
@@ -233,21 +239,39 @@
     }
   },
   "exportDelivery": {
-    "title": "Send export by email?",
-    "singleDescription": "This export contains {count} rows and must be delivered by email as a CSV. It will be sent to your account email.",
-    "multipleDescription": "These exports contain {count} rows across {files} surveys. Each survey CSV will be sent separately to your account email.",
+    "title": "Prepare CSV download?",
+    "singleDescription": "This export contains {count} rows and must be prepared as a CSV download. You can collect it from Export Downloads.",
+    "multipleDescription": "These exports contain {count} rows across {files} surveys. Each survey CSV will appear separately in Export Downloads.",
     "localDownloadDescription": "The remaining smaller surveys will download as one CSV after you confirm.",
     "cancel": "Cancel",
-    "send": "Send by email",
+    "send": "Prepare download",
     "sending": "Requesting…",
     "queuedTitle": "Export requested",
-    "queuedDescription": "Your export is being prepared and will be sent to your email shortly.",
-    "queuedMultipleDescription": "{count} exports are being prepared and will be sent to your email shortly.",
+    "queuedDescription": "Your export is being prepared. Find it in Export Downloads.",
+    "queuedMultipleDescription": "{count} exports are being prepared. Find them in Export Downloads.",
     "failedTitle": "Could not request export",
     "failedDescription": "Please try again.",
     "partialDescription": "{count} exports were already requested. Please retry the remaining exports.",
     "localDownloadFailedTitle": "Download failed",
-    "localDownloadFailedDescription": "The email exports were requested, but the smaller surveys could not be downloaded."
+    "localDownloadFailedDescription": "The large exports were requested, but the smaller surveys could not be downloaded."
+  },
+  "exportDownloads": {
+    "title": "Export Downloads",
+    "description": "Your private CSV exports stay here for 24 hours. Ready links expire after 15 minutes and refresh when needed.",
+    "refresh": "Refresh",
+    "download": "Download CSV",
+    "preparing": "Preparing your export…",
+    "processing": "Generating CSV…",
+    "completed": "Ready to download",
+    "failed": "Failed",
+    "retryHint": "Request this export again from its original page.",
+    "empty": "No active exports yet. Request a large CSV export to see it here.",
+    "loadError": "Could not load exports. Try refreshing.",
+    "urlExpired": "The download link has expired. Refresh the page and try again.",
+    "invalidUrl": "The download link is invalid. Please refresh and try again.",
+    "rows": "{count, plural, one {# row} other {# rows}}",
+    "created": "Requested {date}",
+    "expires": "Available until {date}"
   },
   "community": {
     "export": {
@@ -496,6 +520,14 @@
       }
     },
     "members": {
+      "shgPicker": {
+        "woreda": "Filter groups by woreda",
+        "kebele": "Filter groups by kebele",
+        "allWoredas": "All woredas",
+        "allKebeles": "All kebeles",
+        "unknownLocation": "Location unavailable",
+        "available": "{count, plural, one {# group available} other {# groups available}}"
+      },
       "table": {
         "title": "Members",
         "searchPlaceholder": "Search name, phone, SHG, religion…",

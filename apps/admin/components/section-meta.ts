@@ -63,6 +63,11 @@ export const SECTION_META_KEYS: Record<string, SectionMetaKey> = {
 };
 
 export const PATH_META_KEYS: Record<string, SectionMetaKey> = {
+  "/exports": {
+    groupKey: "sections.exports.group",
+    labelKey: "sections.exports.label",
+    descriptionKey: "sections.exports.description",
+  },
   "/analytics": {
     groupKey: "sections.analytics.group",
     labelKey: "sections.analytics.label",

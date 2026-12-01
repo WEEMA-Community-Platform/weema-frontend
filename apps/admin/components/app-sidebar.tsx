@@ -4,6 +4,7 @@ import { useMemo } from "react"
 import {
   ChartColumnBigIcon,
   ClipboardListIcon,
+  DownloadIcon,
   MapPinnedIcon,
   NetworkIcon,
   UsersIcon,
@@ -67,6 +68,12 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         title: t("survey"),
         url: "/survey",
         icon: <ClipboardListIcon />,
+      },
+      {
+        key: "exports",
+        title: t("exports"),
+        url: "/exports",
+        icon: <DownloadIcon />,
       },
       {
         key: "userManagement",

@@ -7,7 +7,13 @@
     "build": "next build",
     "start": "next start -p ${PORT}",
     "lint": "eslint",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "import:shg-registration": "node migrations/01-shg-registration/import-shg-registration.mjs",
+    "link:shg-facilitators": "node migrations/01-shg-registration/link-shg-facilitators.mjs",
+    "import:six-month-shg-update": "node migrations/01-shg-registration/round-2-final-shg-update/import-six-month-shg-update.mjs",
+    "import:shg-health-contribution": "node migrations/02-shg-health-contribution/import-shg-health-contribution.mjs",
+    "import:member-registration": "node migrations/03-member-update/import-member-registration.mjs",
+    "import:member-update-survey": "node migrations/03-member-update/import-member-update-survey.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.3.0",

@@ -1,4 +1,4 @@
-import { throwIfEmailExportRequired } from "@/lib/api/export";
+import { throwIfDownloadExportRequired } from "@/lib/api/export";
 
 export type BaseApiResponse = {
   message: string;
@@ -354,7 +354,7 @@ export async function parseExportListResponse(
     | (BaseApiResponse & { data?: unknown })
     | null;
 
-  throwIfEmailExportRequired(response, payload);
+  throwIfDownloadExportRequired(response, payload);
 
   if (
     !response.ok ||

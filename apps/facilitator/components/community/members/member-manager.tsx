@@ -71,7 +71,7 @@ export function MemberManager() {
     [religionsData?.religions]
   );
   const shgOptions = useMemo(
-    () => (allShgs ?? []).map((s) => ({ value: s.id, label: s.name })),
+    () => (allShgs ?? []).map((s) => ({ value: s.id, label: s.name, woredaId: s.woredaId, woredaName: s.woredaName, kebeleId: s.kebeleId, kebeleName: s.kebeleName })),
     [allShgs]
   );
 

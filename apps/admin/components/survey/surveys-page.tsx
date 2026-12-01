@@ -59,7 +59,7 @@ import { downloadBaseDataCsv, exportFilename, slugifyForFilename } from "@/lib/b
 import { buildSurveySubmissionsExportCsv } from "@/lib/survey-submissions-export-csv";
 import { useIsViewerAdmin } from "@/hooks/use-viewer-admin";
 import { useEmailExportConfirmation } from "@/components/export/email-export-provider";
-import { EmailExportRequiredError } from "@/lib/api/export";
+import { DownloadExportRequiredError } from "@/lib/api/export";
 
 const PAGE_SIZE = 10;
 
@@ -238,7 +238,7 @@ export function SurveysPage() {
           const { data } = await exportSurveySubmissionsBySurveyId(survey.id);
           allData.push(...data);
         } catch (error) {
-          if (error instanceof EmailExportRequiredError) {
+          if (error instanceof DownloadExportRequiredError) {
             emailJobs.push({
               path: `/api/export/survey-submissions/${encodeURIComponent(survey.id)}`,
               rowCount: error.rowCount,

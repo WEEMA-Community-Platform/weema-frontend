@@ -88,6 +88,7 @@
       "shg": "የራስ አገዝ ቡድኖች",
       "members": "አባላት",
       "survey": "ዳሰሳ",
+      "exports": "የወጪ ፋይሎች",
       "analytics": "ትንታኔ",
       "surveys": "ዳሰሳዎች",
       "userManagement": "የተጠቃሚ አስተዳደር"
@@ -104,6 +105,11 @@
     }
   },
   "sections": {
+    "exports": {
+      "group": "ማውጫዎች",
+      "label": "የወጪ ፋይሎች",
+      "description": "የተዘጋጁ CSV ፋይሎችን ያውርዱ።"
+    },
     "region": {
       "group": "መሰረታዊ መረጃ",
       "label": "ክልሎች",
@@ -233,21 +239,39 @@
     }
   },
   "exportDelivery": {
-    "title": "የወጪ ፋይሉን በኢሜይል ይላክ?",
-    "singleDescription": "ይህ ማውጫ {count} ረድፎች አሉት፤ እንደ CSV ወደ የመለያዎ ኢሜይል መላክ አለበት።",
-    "multipleDescription": "እነዚህ ማውጫዎች በ {files} ዳሰሳዎች ውስጥ {count} ረድፎች አሏቸው። የእያንዳንዱ ዳሰሳ CSV በተናጠል ወደ ኢሜይልዎ ይላካል።",
+    "title": "CSV ማውረድ ይዘጋጅ?",
+    "singleDescription": "ይህ ማውጫ {count} ረድፎች አሉት፤ እንደ CSV ይዘጋጃል። በወጪ ፋይሎች ገጽ ላይ ያገኙታል።",
+    "multipleDescription": "እነዚህ ማውጫዎች በ {files} ዳሰሳዎች ውስጥ {count} ረድፎች አሏቸው። እያንዳንዱ CSV በወጪ ፋይሎች ገጽ ላይ ይታያል።",
     "localDownloadDescription": "የቀሩት አነስተኛ ዳሰሳዎች ካረጋገጡ በኋላ በአንድ CSV ይወርዳሉ።",
     "cancel": "ሰርዝ",
-    "send": "በኢሜይል ላክ",
+    "send": "ማውረድ አዘጋጅ",
     "sending": "በመጠየቅ ላይ…",
     "queuedTitle": "ማውጫው ተጠይቋል",
-    "queuedDescription": "ማውጫዎ በመዘጋጀት ላይ ነው፤ በቅርቡ ወደ ኢሜይልዎ ይላካል።",
-    "queuedMultipleDescription": "{count} ማውጫዎች በመዘጋጀት ላይ ናቸው፤ በቅርቡ ወደ ኢሜይልዎ ይላካሉ።",
+    "queuedDescription": "ማውጫዎ በመዘጋጀት ላይ ነው፤ በወጪ ፋይሎች ገጽ ላይ ያገኙታል።",
+    "queuedMultipleDescription": "{count} ማውጫዎች በመዘጋጀት ላይ ናቸው፤ በወጪ ፋይሎች ገጽ ላይ ያገኟቸዋል።",
     "failedTitle": "ማውጫውን መጠየቅ አልተቻለም",
     "failedDescription": "እንደገና ይሞክሩ።",
     "partialDescription": "{count} ማውጫዎች ቀድሞ ተጠይቀዋል። ለቀሩት እንደገና ይሞክሩ።",
     "localDownloadFailedTitle": "ማውረድ አልተሳካም",
-    "localDownloadFailedDescription": "የኢሜይል ማውጫዎች ተጠይቀዋል፤ ነገር ግን ትንንሾቹን ዳሰሳዎች ማውረድ አልተቻለም።"
+    "localDownloadFailedDescription": "ትላልቅ ማውጫዎች ተጠይቀዋል፤ ነገር ግን ትንንሾቹን ዳሰሳዎች ማውረድ አልተቻለም።"
+  },
+  "exportDownloads": {
+    "title": "የወጪ ፋይሎች",
+    "description": "የእርስዎ CSV ፋይሎች ለ24 ሰዓት እዚህ ይቆያሉ። የማውረጃ አገናኞች ከ15 ደቂቃ በኋላ ያበቃሉ።",
+    "refresh": "አድስ",
+    "download": "CSV አውርድ",
+    "preparing": "ማውጫዎ በመዘጋጀት ላይ ነው…",
+    "processing": "CSV በመፍጠር ላይ…",
+    "completed": "ለማውረድ ዝግጁ",
+    "failed": "አልተሳካም",
+    "retryHint": "ይህን ማውጫ ከመጀመሪያው ገጽ እንደገና ይጠይቁ።",
+    "empty": "ንቁ ማውጫዎች የሉም። ትልቅ CSV ማውጫ ሲጠይቁ እዚህ ይታያል።",
+    "loadError": "ማውጫዎችን መጫን አልተቻለም። እንደገና ይሞክሩ።",
+    "urlExpired": "የማውረጃ አገናኙ ጊዜው አልፏል። ገጹን ያድሱና እንደገና ይሞክሩ።",
+    "invalidUrl": "የማውረጃ አገናኙ ትክክል አይደለም። ያድሱና እንደገና ይሞክሩ።",
+    "rows": "{count} ረድፎች",
+    "created": "የተጠየቀበት {date}",
+    "expires": "እስከ {date} ይገኛል"
   },
   "community": {
     "export": {
@@ -496,6 +520,14 @@
       }
     },
     "members": {
+      "shgPicker": {
+        "woreda": "ቡድኖችን በወረዳ አጣራ",
+        "kebele": "ቡድኖችን በቀበሌ አጣራ",
+        "allWoredas": "ሁሉም ወረዳዎች",
+        "allKebeles": "ሁሉም ቀበሌዎች",
+        "unknownLocation": "ቦታ የለም",
+        "available": "{count} ቡድኖች ይገኛሉ"
+      },
       "table": {
         "title": "አባላት",
         "searchPlaceholder": "ስም፣ ስልክ፣ SHG፣ ሃይማኖት ፈልግ…",

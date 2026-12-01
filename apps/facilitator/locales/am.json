@@ -291,6 +291,14 @@
       }
     },
     "members": {
+      "shgPicker": {
+        "woreda": "ቡድኖችን በወረዳ አጣራ",
+        "kebele": "ቡድኖችን በቀበሌ አጣራ",
+        "allWoredas": "ሁሉም ወረዳዎች",
+        "allKebeles": "ሁሉም ቀበሌዎች",
+        "unknownLocation": "ቦታ የለም",
+        "available": "{count} ቡድኖች ይገኛሉ"
+      },
       "table": {
         "title": "አባላት",
         "searchPlaceholder": "ስም፣ ስልክ፣ SHG፣ ሃይማኖት ፈልግ…",

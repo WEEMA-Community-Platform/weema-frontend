@@ -13,7 +13,7 @@ import {
   useUpdateMemberMutation,
 } from "@/hooks/use-members";
 import { useReligionsQuery } from "@/hooks/use-base-data";
-import { useSHGsQuery } from "@/hooks/use-community";
+import { useAllSHGsQuery } from "@/hooks/use-community";
 import type { Member } from "@/lib/api/members";
 import { exportMembersList } from "@/lib/api/members";
 import { buildBaseDataCsv, csvUuid, downloadBaseDataCsv, exportFilename } from "@/lib/base-data-csv";
@@ -77,15 +77,15 @@ export function MemberManager() {
   });
 
   const { data: religionsData } = useReligionsQuery({ page: 1, pageSize: 200 });
-  const { data: shgsData } = useSHGsQuery({ page: 1, pageSize: 200 });
+  const { data: allShgs } = useAllSHGsQuery();
 
   const religionOptions = useMemo(
     () => (religionsData?.religions ?? []).map((r) => ({ value: r.id, label: r.name })),
     [religionsData?.religions]
   );
   const shgOptions = useMemo(
-    () => (shgsData?.selfHelpGroups ?? []).map((s) => ({ value: s.id, label: s.name })),
-    [shgsData?.selfHelpGroups]
+    () => (allShgs ?? []).map((s) => ({ value: s.id, label: s.name, woredaId: s.woredaId, woredaName: s.woredaName, kebeleId: s.kebeleId, kebeleName: s.kebeleName })),
+    [allShgs]
   );
 
   const createMutation = useCreateMemberMutation();

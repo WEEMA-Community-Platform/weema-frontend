@@ -1,5 +1,5 @@
 import type { BaseApiResponse } from "@/lib/api/base-data";
-import { throwIfEmailExportRequired } from "@/lib/api/export";
+import { throwIfDownloadExportRequired } from "@/lib/api/export";
 
 export function buildQueryString(query: Record<string, string | number | undefined>) {
   const search = new URLSearchParams();
@@ -143,7 +143,7 @@ export async function parseExportSurveyDetailResponse(
     | (BaseApiResponse & { data?: unknown })
     | null;
 
-  throwIfEmailExportRequired(response, payload);
+  throwIfDownloadExportRequired(response, payload);
 
   if (
     !response.ok ||

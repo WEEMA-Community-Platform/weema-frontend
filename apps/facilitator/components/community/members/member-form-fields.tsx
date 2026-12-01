@@ -1,5 +1,6 @@
 "use client";
 
+import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -48,7 +49,7 @@ export type MemberFormFieldsProps = {
   selfHelpGroupId: string;
   setSelfHelpGroupId: (v: string) => void;
   religionOptions?: { value: string; label: string }[];
-  shgOptions: { value: string; label: string }[];
+  shgOptions: { value: string; label: string; woredaId?: string | null; woredaName?: string | null; kebeleId?: string | null; kebeleName?: string | null }[];
   showReligionField?: boolean;
 };
 
@@ -78,6 +79,29 @@ export function MemberFormFields({
   const tMarital = useTranslations("community.members.options.marital");
   const tStatus = useTranslations("community.members.options.status");
   const maxDobDate = getMaxDobDate();
+  const tPicker = useTranslations("community.members.shgPicker");
+  const [woredaId, setWoredaId] = useState("");
+  const [kebeleId, setKebeleId] = useState("");
+  const woredaOptions = useMemo(() => Array.from(new Map(
+    shgOptions.filter((s) => s.woredaId).map((s) => [s.woredaId!, { value: s.woredaId!, label: s.woredaName || s.woredaId! }])
+  ).values()).sort((a, b) => a.label.localeCompare(b.label)), [shgOptions]);
+  const kebeleOptions = useMemo(() => Array.from(new Map(
+    shgOptions.filter((s) => s.kebeleId && (!woredaId || s.woredaId === woredaId))
+      .map((s) => [s.kebeleId!, { value: s.kebeleId!, label: s.kebeleName || s.kebeleId! }])
+  ).values()).sort((a, b) => a.label.localeCompare(b.label)), [shgOptions, woredaId]);
+  const visibleShgs = useMemo(() => {
+    const filtered = shgOptions.filter((s) => (!woredaId || s.woredaId === woredaId) && (!kebeleId || s.kebeleId === kebeleId));
+    const counts = new Map<string, number>();
+    const exactCounts = new Map<string, number>();
+    for (const s of filtered) counts.set(s.label, (counts.get(s.label) || 0) + 1);
+    for (const s of filtered) {
+      const key = `${s.label}|${s.kebeleId}|${s.woredaId}`;
+      exactCounts.set(key, (exactCounts.get(key) || 0) + 1);
+    }
+    return filtered.map((s) => ({ value: s.value, label: counts.get(s.label)! > 1
+      ? `${s.label} · ${[s.kebeleName, s.woredaName].filter(Boolean).join(" / ") || tPicker("unknownLocation")}${exactCounts.get(`${s.label}|${s.kebeleId}|${s.woredaId}`)! > 1 ? ` · ${s.value.slice(0, 8)}` : ""}`
+      : s.label }));
+  }, [shgOptions, woredaId, kebeleId, tPicker]);
 
   const genderOptions = GENDER_OPTIONS.map((o) => ({
     value: o.value,
@@ -248,13 +272,22 @@ export function MemberFormFields({
               {t("fields.shg")}
               <RequiredStar />
             </Label>
+            <div className="grid gap-2 sm:grid-cols-2">
+              <Label htmlFor="member-shg-woreda" className="sr-only">{tPicker("woreda")}</Label>
+              <SelectField id="member-shg-woreda" value={woredaId} placeholder={tPicker("allWoredas")} options={woredaOptions}
+                onValueChange={(value) => { setWoredaId(value); setKebeleId(""); setSelfHelpGroupId(""); }} />
+              <Label htmlFor="member-shg-kebele" className="sr-only">{tPicker("kebele")}</Label>
+              <SelectField id="member-shg-kebele" value={kebeleId} placeholder={tPicker("allKebeles")} options={kebeleOptions}
+                onValueChange={(value) => { setKebeleId(value); setSelfHelpGroupId(""); }} />
+            </div>
             <SelectField
               id="member-shg"
               value={selfHelpGroupId}
               placeholder={t("placeholders.shg")}
-              options={shgOptions}
+              options={visibleShgs}
               onValueChange={setSelfHelpGroupId}
             />
+            <p className="text-xs text-muted-foreground">{tPicker("available", { count: visibleShgs.length })}</p>
           </div>
         </div>
       </div>

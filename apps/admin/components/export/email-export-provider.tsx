@@ -2,11 +2,11 @@
 
 import { createContext, useContext, useState, type PropsWithChildren } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import { useRouter } from "next/navigation";
 import { sileo } from "sileo";
 
 import {
   AlertDialog,
-  AlertDialogAction,
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
@@ -14,12 +14,13 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { EmailExportRequiredError, requestEmailExport } from "@/lib/api/export";
+import { Button } from "@/components/ui/button";
+import { DownloadExportRequiredError, requestDownloadExport } from "@/lib/api/export";
 
 type EmailExportJob = { path: string; rowCount: number };
 type PendingExport = {
   jobs: EmailExportJob[];
-  /** For combined survey exports, download the smaller surveys after email requests succeed. */
+  /** For combined survey exports, download the smaller surveys after jobs are accepted. */
   onAccepted?: () => void;
   hasLocalDownload?: boolean;
 };
@@ -40,6 +41,7 @@ export function useEmailExportConfirmation() {
 export function EmailExportProvider({ children }: PropsWithChildren) {
   const t = useTranslations("exportDelivery");
   const locale = useLocale();
+  const router = useRouter();
   const [pending, setPending] = useState<PendingExport | null>(null);
   const [sending, setSending] = useState(false);
 
@@ -49,7 +51,7 @@ export function EmailExportProvider({ children }: PropsWithChildren) {
   };
 
   const offerRequiredExport: EmailExportContextValue["offerRequiredExport"] = (error, path) => {
-    if (!(error instanceof EmailExportRequiredError)) return false;
+    if (!(error instanceof DownloadExportRequiredError)) return false;
     offerEmailExports([{ path, rowCount: error.rowCount }]);
     return true;
   };
@@ -60,7 +62,7 @@ export function EmailExportProvider({ children }: PropsWithChildren) {
     let accepted = 0;
     try {
       for (const job of pending.jobs) {
-        await requestEmailExport(job.path);
+        await requestDownloadExport(job.path);
         accepted++;
       }
     } catch (error) {
@@ -93,6 +95,7 @@ export function EmailExportProvider({ children }: PropsWithChildren) {
         description: t("localDownloadFailedDescription"),
       });
     }
+    router.push("/exports");
   };
 
   const totalRows = pending?.jobs.reduce((total, job) => total + job.rowCount, 0) ?? 0;
@@ -114,9 +117,9 @@ export function EmailExportProvider({ children }: PropsWithChildren) {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={sending}>{t("cancel")}</AlertDialogCancel>
-            <AlertDialogAction disabled={sending} onClick={() => void confirm()}>
+            <Button disabled={sending} onClick={() => void confirm()}>
               {sending ? t("sending") : t("send")}
-            </AlertDialogAction>
+            </Button>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

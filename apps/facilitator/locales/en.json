@@ -291,6 +291,14 @@
       }
     },
     "members": {
+      "shgPicker": {
+        "woreda": "Filter groups by woreda",
+        "kebele": "Filter groups by kebele",
+        "allWoredas": "All woredas",
+        "allKebeles": "All kebeles",
+        "unknownLocation": "Location unavailable",
+        "available": "{count, plural, one {# group available} other {# groups available}}"
+      },
       "table": {
         "title": "Members",
         "searchPlaceholder": "Search name, phone, SHG, religion…",
