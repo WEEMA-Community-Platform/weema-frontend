@@ -64,7 +64,8 @@ export function MemberManager() {
 
   const { data: religionsData } = useReligionsQuery({ page: 1, pageSize: 200 });
   const { data: currentUserData } = useCurrentUser();
-  const { data: allShgs } = useAllSHGsQuery(currentUserData?.user?.id);
+  const allShgsQuery = useAllSHGsQuery(currentUserData?.user?.id);
+  const allShgs = allShgsQuery.data;
 
   const religionOptions = useMemo(
     () => (religionsData?.religions ?? []).map((r) => ({ value: r.id, label: r.name })),
@@ -162,6 +163,9 @@ export function MemberManager() {
         onOpenChange={setIsCreateOpen}
         religionOptions={religionOptions}
         shgOptions={shgOptions}
+        shgLoading={allShgsQuery.isPending}
+        shgLoadError={allShgsQuery.error instanceof Error ? allShgsQuery.error.message : null}
+        onRetryShgs={() => void allShgsQuery.refetch()}
         createMutation={createMutation}
         isSubmitting={isSubmittingCreate}
         setPage={setPage}
@@ -174,6 +178,9 @@ export function MemberManager() {
         onDismiss={() => setViewingId(null)}
         religionOptions={religionOptions}
         shgOptions={shgOptions}
+        shgLoading={allShgsQuery.isPending}
+        shgLoadError={allShgsQuery.error instanceof Error ? allShgsQuery.error.message : null}
+        onRetryShgs={() => void allShgsQuery.refetch()}
         updateMutation={updateMutation}
         isSubmitting={isSubmittingEdit}
       />

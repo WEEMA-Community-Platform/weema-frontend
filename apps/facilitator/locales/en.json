@@ -292,6 +292,9 @@
     },
     "members": {
       "shgPicker": {
+        "loading": "Loading all self-help groups…",
+        "loadError": "Could not load all self-help groups.",
+        "retry": "Try again",
         "woreda": "Filter groups by woreda",
         "kebele": "Filter groups by kebele",
         "allWoredas": "All woredas",

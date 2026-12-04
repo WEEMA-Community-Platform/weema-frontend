@@ -39,6 +39,9 @@ export type MemberFormFieldsProps = {
   setSelfHelpGroupId: (v: string) => void;
   religionOptions?: { value: string; label: string }[];
   shgOptions: { value: string; label: string; woredaId?: string | null; woredaName?: string | null; kebeleId?: string | null; kebeleName?: string | null }[];
+  shgLoading: boolean;
+  shgLoadError: string | null;
+  onRetryShgs: () => void;
   showReligionField?: boolean;
 };
 
@@ -62,6 +65,9 @@ export function MemberFormFields({
   selfHelpGroupId,
   setSelfHelpGroupId,
   shgOptions,
+  shgLoading,
+  shgLoadError,
+  onRetryShgs,
 }: MemberFormFieldsProps) {
   const t = useTranslations("community.members");
   const tGender = useTranslations("community.members.options.gender");
@@ -255,9 +261,19 @@ export function MemberFormFields({
               placeholder={t("placeholders.shg")}
               options={visibleShgs}
               onValueChange={setSelfHelpGroupId}
+              disabled={shgLoading || Boolean(shgLoadError)}
               required
             />
-            <p className="text-xs text-muted-foreground">{tPicker("available", { count: visibleShgs.length })}</p>
+            {shgLoadError ? (
+              <p role="alert" className="text-xs text-destructive">
+                {tPicker("loadError")}{" "}
+                <button type="button" className="font-medium underline underline-offset-2" onClick={onRetryShgs}>{tPicker("retry")}</button>
+              </p>
+            ) : (
+              <p role="status" className="text-xs text-muted-foreground">
+                {shgLoading ? tPicker("loading") : tPicker("available", { count: visibleShgs.length })}
+              </p>
+            )}
           </div>
         </div>
       </div>

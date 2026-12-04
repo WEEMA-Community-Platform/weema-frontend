@@ -27,6 +27,9 @@ type MemberCreateDialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   shgOptions: { value: string; label: string }[];
+  shgLoading: boolean;
+  shgLoadError: string | null;
+  onRetryShgs: () => void;
   createMutation: CreateMutation;
   isSubmitting: boolean;
   setPage: (n: number | ((p: number) => number)) => void;
@@ -51,6 +54,9 @@ export function MemberCreateDialog({
   open,
   onOpenChange,
   shgOptions,
+  shgLoading,
+  shgLoadError,
+  onRetryShgs,
   createMutation,
   isSubmitting,
   setPage,
@@ -210,6 +216,9 @@ export function MemberCreateDialog({
               selfHelpGroupId={selfHelpGroupId}
               setSelfHelpGroupId={setSelfHelpGroupId}
               shgOptions={shgOptions}
+              shgLoading={shgLoading}
+              shgLoadError={shgLoadError}
+              onRetryShgs={onRetryShgs}
               showReligionField={false}
             />
           </div>

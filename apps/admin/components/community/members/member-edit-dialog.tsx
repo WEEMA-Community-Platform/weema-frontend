@@ -54,6 +54,9 @@ type MemberEditDialogProps = {
   onClose: () => void;
   religionOptions: { value: string; label: string }[];
   shgOptions: { value: string; label: string }[];
+  shgLoading: boolean;
+  shgLoadError: string | null;
+  onRetryShgs: () => void;
   updateMutation: UpdateMutation;
   isSubmitting: boolean;
   onDismiss?: () => void;
@@ -66,6 +69,9 @@ export function MemberEditDialog({
   onClose,
   religionOptions,
   shgOptions,
+  shgLoading,
+  shgLoadError,
+  onRetryShgs,
   updateMutation,
   isSubmitting,
   onDismiss,
@@ -256,6 +262,9 @@ export function MemberEditDialog({
               setSelfHelpGroupId={setSelfHelpGroupId}
               religionOptions={religionOptions}
               shgOptions={shgOptions}
+              shgLoading={shgLoading}
+              shgLoadError={shgLoadError}
+              onRetryShgs={onRetryShgs}
             />
           </div>
           <DialogFooter className="flex flex-wrap items-center justify-between gap-3 border-t border-border/60 px-6 py-4">

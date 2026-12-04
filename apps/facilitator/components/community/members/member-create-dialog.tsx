@@ -28,6 +28,9 @@ type MemberCreateDialogProps = {
   onOpenChange: (open: boolean) => void;
   religionOptions: { value: string; label: string }[];
   shgOptions: { value: string; label: string }[];
+  shgLoading: boolean;
+  shgLoadError: string | null;
+  onRetryShgs: () => void;
   createMutation: CreateMutation;
   isSubmitting: boolean;
   setPage: (n: number | ((p: number) => number)) => void;
@@ -54,6 +57,9 @@ export function MemberCreateDialog({
   onOpenChange,
   religionOptions,
   shgOptions,
+  shgLoading,
+  shgLoadError,
+  onRetryShgs,
   createMutation,
   isSubmitting,
   setPage,
@@ -218,6 +224,9 @@ export function MemberCreateDialog({
               setSelfHelpGroupId={setSelfHelpGroupId}
               religionOptions={religionOptions}
               shgOptions={shgOptions}
+              shgLoading={shgLoading}
+              shgLoadError={shgLoadError}
+              onRetryShgs={onRetryShgs}
             />
           </div>
           <DialogFooter className="flex justify-end border-t border-border/60 px-6 py-4">
