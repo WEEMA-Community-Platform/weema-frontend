@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { getAllPages } from "@/lib/api/all-pages";
 
 import {
   createKebele,
@@ -47,10 +48,30 @@ export function useRegionsQuery(query: PaginatedQuery = {}) {
   });
 }
 
+export function useAllRegionsQuery() {
+  return useQuery({
+    queryKey: ["regions", "all-options"],
+    queryFn: () => getAllPages(
+      (page, pageSize) => getRegions({ page, pageSize }),
+      (response) => response.regions
+    ),
+  });
+}
+
 export function useZonesQuery(query: ZoneListQuery = {}) {
   return useQuery({
     queryKey: ["zones", query],
     queryFn: () => getZones(query),
+  });
+}
+
+export function useAllZonesQuery(regionId?: string) {
+  return useQuery({
+    queryKey: ["zones", "all-options", regionId],
+    queryFn: () => getAllPages(
+      (page, pageSize) => getZones({ page, pageSize, regionId }),
+      (response) => response.zones
+    ),
   });
 }
 
@@ -61,6 +82,16 @@ export function useWoredasQuery(query: WoredaListQuery = {}) {
   });
 }
 
+export function useAllWoredasQuery(zoneId?: string) {
+  return useQuery({
+    queryKey: ["woredas", "all-options", zoneId],
+    queryFn: () => getAllPages(
+      (page, pageSize) => getWoredas({ page, pageSize, zoneId }),
+      (response) => response.woredas
+    ),
+  });
+}
+
 export function useReligionsQuery(query: PaginatedQuery = {}) {
   return useQuery({
     queryKey: ["religions", query],
@@ -68,10 +99,30 @@ export function useReligionsQuery(query: PaginatedQuery = {}) {
   });
 }
 
+export function useAllReligionsQuery() {
+  return useQuery({
+    queryKey: ["religions", "all-options"],
+    queryFn: () => getAllPages(
+      (page, pageSize) => getReligions({ page, pageSize }),
+      (response) => response.religions
+    ),
+  });
+}
+
 export function useKebelesQuery(query: KebeleListQuery = {}) {
   return useQuery({
     queryKey: ["kebeles", query],
     queryFn: () => getKebeles(query),
+  });
+}
+
+export function useAllKebelesQuery(woredaId?: string) {
+  return useQuery({
+    queryKey: ["kebeles", "all-options", woredaId],
+    queryFn: () => getAllPages(
+      (page, pageSize) => getKebeles({ page, pageSize, woredaId }),
+      (response) => response.kebeles
+    ),
   });
 }
 

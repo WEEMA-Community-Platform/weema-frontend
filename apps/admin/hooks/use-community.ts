@@ -86,6 +86,16 @@ export function useFederationsQuery(query: FederationListQuery = {}) {
   });
 }
 
+export function useAllFederationsQuery() {
+  return useQuery({
+    queryKey: ["federations", "all-options"],
+    queryFn: () => getAllPages(
+      (page, pageSize) => getFederations({ page, pageSize }),
+      (response) => response.federations
+    ),
+  });
+}
+
 export function useCreateFederationMutation() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -160,6 +170,16 @@ export function useClustersQuery(query: ClusterListQuery = {}) {
   return useQuery({
     queryKey: ["clusters", query],
     queryFn: () => getClusters(query),
+  });
+}
+
+export function useAllClustersQuery() {
+  return useQuery({
+    queryKey: ["clusters", "all-options"],
+    queryFn: () => getAllPages(
+      (page, pageSize) => getClusters({ page, pageSize }),
+      (response) => response.clusters
+    ),
   });
 }
 

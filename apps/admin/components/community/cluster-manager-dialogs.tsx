@@ -13,6 +13,7 @@ import {
 } from "@/hooks/use-community";
 import type { Cluster, EntityStatus, SHG } from "@/lib/api/community";
 import { getSHGs } from "@/lib/api/community";
+import { getAllPages } from "@/lib/api/all-pages";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -36,7 +37,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
-import { SaveButton, inputClass } from "@/components/base-data/shared";
+import { PaginationRow, SaveButton, inputClass } from "@/components/base-data/shared";
 import { useIsViewerAdmin } from "@/hooks/use-viewer-admin";
 import { SelectField } from "@/components/base-data/select-field";
 
@@ -55,6 +56,9 @@ function DetailField({ label, value }: { label: string; value: React.ReactNode }
   );
 }
 
+const ASSIGNABLE_PAGE_SIZE = 20;
+const ASSIGNED_PAGE_SIZE = 20;
+
 export function AssignSHGsDialog({
   cluster,
   open,
@@ -69,30 +73,66 @@ export function AssignSHGsDialog({
   const tValidation = useTranslations("common.validation");
 
   const [search, setSearch] = useState("");
+  const [availablePage, setAvailablePage] = useState(1);
+  const [assignedPage, setAssignedPage] = useState(1);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [pendingRemove, setPendingRemove] = useState<{ id: string; name: string } | null>(null);
   const [removingId, setRemovingId] = useState<string | null>(null);
 
-  const { data: unassignedData, isLoading: unassignedLoading } = useQuery({
+  const {
+    data: assignable,
+    isLoading: unassignedLoading,
+    isError: unassignedError,
+    error: unassignedLoadError,
+    refetch: refetchUnassigned,
+  } = useQuery({
     queryKey: ["shgs", { assignClusterUnassigned: true }],
-    queryFn: () => getSHGs({ pageSize: 200, unassignedCluster: true }),
+    queryFn: () => getAllPages(
+      (page, pageSize) => getSHGs({ page, pageSize, unassignedCluster: true }),
+      (response) => response.selfHelpGroups
+    ),
     enabled: open && !!cluster,
   });
 
-  const { data: assignedData, isLoading: assignedLoading } = useQuery({
+  const {
+    data: assignedShgs,
+    isLoading: assignedLoading,
+    isError: assignedError,
+    error: assignedLoadError,
+    refetch: refetchAssigned,
+  } = useQuery({
     queryKey: ["shgs", { clusterId: cluster?.id, assignModalAssigned: true }],
-    queryFn: () => getSHGs({ clusterId: cluster!.id, pageSize: 200 }),
+    queryFn: () => getAllPages(
+      (page, pageSize) => getSHGs({ clusterId: cluster!.id, page, pageSize }),
+      (response) => response.selfHelpGroups
+    ),
     enabled: open && !!cluster,
   });
 
   const addMutation = useAddSHGsToClusterMutation();
   const removeMutation = useRemoveSHGFromClusterMutation();
 
-  const assignable = unassignedData?.selfHelpGroups ?? [];
-  const assignedShgs = assignedData?.selfHelpGroups ?? [];
-  const filtered = search
-    ? assignable.filter((s) => s.name.toLowerCase().includes(search.toLowerCase()))
-    : assignable;
+  const availableShgs = assignable ?? [];
+  const currentShgs = assignedShgs ?? [];
+  const normalizedSearch = search.trim().toLowerCase();
+  const filtered = normalizedSearch
+    ? availableShgs.filter((s) =>
+        [s.name, s.kebeleName, s.woredaName]
+          .some((value) => value?.toLowerCase().includes(normalizedSearch))
+      )
+    : availableShgs;
+  const availableTotalPages = Math.max(1, Math.ceil(filtered.length / ASSIGNABLE_PAGE_SIZE));
+  const visibleAvailablePage = Math.min(availablePage, availableTotalPages);
+  const visibleAvailableShgs = filtered.slice(
+    (visibleAvailablePage - 1) * ASSIGNABLE_PAGE_SIZE,
+    visibleAvailablePage * ASSIGNABLE_PAGE_SIZE
+  );
+  const assignedTotalPages = Math.max(1, Math.ceil(currentShgs.length / ASSIGNED_PAGE_SIZE));
+  const visibleAssignedPage = Math.min(assignedPage, assignedTotalPages);
+  const visibleAssignedShgs = currentShgs.slice(
+    (visibleAssignedPage - 1) * ASSIGNED_PAGE_SIZE,
+    visibleAssignedPage * ASSIGNED_PAGE_SIZE
+  );
 
   const toggle = (id: string) => {
     setSelectedIds((prev) => {
@@ -105,6 +145,8 @@ export function AssignSHGsDialog({
 
   const handleClose = () => {
     setSearch("");
+    setAvailablePage(1);
+    setAssignedPage(1);
     setSelectedIds(new Set());
     setPendingRemove(null);
     onClose();
@@ -171,19 +213,24 @@ export function AssignSHGsDialog({
               <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground mb-2">
                 {tAssign("assignedSection")}
               </p>
-              <div className="max-h-40 overflow-y-auto rounded-lg border border-border divide-y divide-border/60">
+              <div key={visibleAssignedPage} className="max-h-40 overflow-y-auto rounded-lg border border-border divide-y divide-border/60">
                 {assignedLoading ? (
                   <div className="p-4 space-y-2">
                     {Array.from({ length: 2 }).map((_, i) => (
                       <Skeleton key={i} className="h-11 w-full" />
                     ))}
                   </div>
-                ) : assignedShgs.length === 0 ? (
+                ) : assignedError ? (
+                  <div className="space-y-2 px-4 py-4 text-sm text-muted-foreground">
+                    <p>{assignedLoadError instanceof Error ? assignedLoadError.message : tValidation("unexpectedError")}</p>
+                    <Button type="button" variant="outline" size="sm" onClick={() => void refetchAssigned()}>{tActions("retry")}</Button>
+                  </div>
+                ) : currentShgs.length === 0 ? (
                   <p className="px-4 py-6 text-sm text-center text-muted-foreground">
                     {tAssign("noneAssigned")}
                   </p>
                 ) : (
-                  assignedShgs.map((s) => (
+                  visibleAssignedShgs.map((s) => (
                     <div key={s.id} className="flex items-center gap-3 px-4 py-3 bg-muted/30">
                       <UsersIcon className="size-3.5 shrink-0 text-muted-foreground/70" />
                       <div className="flex-1 min-w-0">
@@ -212,6 +259,17 @@ export function AssignSHGsDialog({
                   ))
                 )}
               </div>
+              {!assignedLoading && !assignedError && assignedTotalPages > 1 && (
+                <div role="navigation" aria-label={tAssign("assignedSection")}>
+                  <PaginationRow
+                    currentPage={visibleAssignedPage}
+                    totalPages={assignedTotalPages}
+                    totalElements={currentShgs.length}
+                    onPrev={() => setAssignedPage(Math.max(1, visibleAssignedPage - 1))}
+                    onNext={() => setAssignedPage(Math.min(assignedTotalPages, visibleAssignedPage + 1))}
+                  />
+                </div>
+              )}
             </div>
 
             <div>
@@ -221,22 +279,27 @@ export function AssignSHGsDialog({
               <Input
                 placeholder={tAssign("searchPlaceholder")}
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                onChange={(e) => { setSearch(e.target.value); setAvailablePage(1); }}
                 className={inputClass}
               />
-              <div className="mt-2 max-h-52 overflow-y-auto rounded-lg border border-border divide-y divide-border/60">
+              <div key={`${visibleAvailablePage}:${normalizedSearch}`} className="mt-2 max-h-52 overflow-y-auto rounded-lg border border-border divide-y divide-border/60">
                 {unassignedLoading ? (
                   <div className="p-4 space-y-2">
                     {Array.from({ length: 3 }).map((_, i) => (
                       <Skeleton key={i} className="h-10 w-full" />
                     ))}
                   </div>
+                ) : unassignedError ? (
+                  <div className="space-y-2 px-4 py-4 text-sm text-muted-foreground">
+                    <p>{unassignedLoadError instanceof Error ? unassignedLoadError.message : tValidation("unexpectedError")}</p>
+                    <Button type="button" variant="outline" size="sm" onClick={() => void refetchUnassigned()}>{tActions("retry")}</Button>
+                  </div>
                 ) : filtered.length === 0 ? (
                   <p className="px-4 py-8 text-sm text-center text-muted-foreground">
                     {search ? tAssign("noSearchResults") : tAssign("noAvailable")}
                   </p>
                 ) : (
-                  filtered.map((s) => (
+                  visibleAvailableShgs.map((s) => (
                     <label
                       key={s.id}
                       className="flex items-center gap-3 px-4 py-3 cursor-pointer hover:bg-muted/50 transition-colors"
@@ -250,7 +313,7 @@ export function AssignSHGsDialog({
                       <div className="flex-1 min-w-0">
                         <p className="text-sm font-medium truncate">{s.name}</p>
                         <p className="text-xs text-muted-foreground truncate">
-                          {s.woredaName ?? tAssign("noWoreda")}
+                          {[s.kebeleName, s.woredaName].filter(Boolean).join(" · ") || tAssign("noWoreda")}
                         </p>
                       </div>
                       <StatusBadge status={s.status} />
@@ -258,10 +321,16 @@ export function AssignSHGsDialog({
                   ))
                 )}
               </div>
-              {unassignedData && assignable.length < unassignedData.totalElements && (
-                <p className="mt-2 text-xs text-muted-foreground">
-                  {tAssign("paginationHint", { shown: assignable.length, total: unassignedData.totalElements })}
-                </p>
+              {!unassignedLoading && !unassignedError && availableTotalPages > 1 && (
+                <div role="navigation" aria-label={tAssign("addSection")}>
+                  <PaginationRow
+                    currentPage={visibleAvailablePage}
+                    totalPages={availableTotalPages}
+                    totalElements={filtered.length}
+                    onPrev={() => setAvailablePage(Math.max(1, visibleAvailablePage - 1))}
+                    onNext={() => setAvailablePage(Math.min(availableTotalPages, visibleAvailablePage + 1))}
+                  />
+                </div>
               )}
               {selectedCount > 0 && (
                 <p className="mt-2 text-xs text-muted-foreground">
@@ -276,7 +345,7 @@ export function AssignSHGsDialog({
             <Button variant="outline" onClick={handleClose} type="button">{tActions("cancel")}</Button>
             <Button
               onClick={handleAssign}
-              disabled={selectedCount === 0 || addMutation.isPending}
+              disabled={selectedCount === 0 || addMutation.isPending || unassignedLoading || unassignedError}
               type="button"
             >
               {assignButtonLabel}
@@ -320,9 +389,18 @@ export function ClusterDetailDialog({ id, open, onClose }: { id: string | null; 
   }, [open, id]);
 
   const { data, isLoading, isError, error, refetch } = useClusterDetailQuery(activeId);
-  const { data: shgsData, isLoading: shgsLoading } = useQuery({
+  const {
+    data: shgs,
+    isLoading: shgsLoading,
+    isError: shgsError,
+    error: shgsLoadError,
+    refetch: refetchShgs,
+  } = useQuery({
     queryKey: ["shgs", { clusterId: activeId }],
-    queryFn: () => getSHGs({ clusterId: activeId!, pageSize: 200 }),
+    queryFn: () => getAllPages(
+      (page, pageSize) => getSHGs({ clusterId: activeId!, page, pageSize }),
+      (response) => response.selfHelpGroups
+    ),
     enabled: !!activeId && open,
   });
   const removeMutation = useRemoveSHGFromClusterMutation();
@@ -330,7 +408,7 @@ export function ClusterDetailDialog({ id, open, onClose }: { id: string | null; 
   const [removingId, setRemovingId] = useState<string | null>(null);
 
   const cluster = data?.cluster;
-  const shgs = shgsData?.selfHelpGroups ?? [];
+  const assignedShgs = shgs ?? [];
 
   const confirmRemove = async () => {
     if (!pendingRemove || !activeId) return;
@@ -386,7 +464,7 @@ export function ClusterDetailDialog({ id, open, onClose }: { id: string | null; 
                   <p className="text-sm font-medium mb-3">
                     {tDetail("shgsTitle")}
                     <span className="ml-1.5 text-xs font-normal text-muted-foreground">
-                      ({shgsLoading ? "…" : shgs.length})
+                      ({shgsLoading || shgsError ? "…" : assignedShgs.length})
                     </span>
                   </p>
                   {shgsLoading ? (
@@ -395,11 +473,16 @@ export function ClusterDetailDialog({ id, open, onClose }: { id: string | null; 
                         <Skeleton key={i} className="h-11 w-full rounded-lg" />
                       ))}
                     </div>
-                  ) : shgs.length === 0 ? (
+                  ) : shgsError ? (
+                    <div className="space-y-2 py-1 text-sm text-muted-foreground">
+                      <p>{shgsLoadError instanceof Error ? shgsLoadError.message : tValidation("unexpectedError")}</p>
+                      <Button type="button" variant="outline" size="sm" onClick={() => void refetchShgs()}>{tActions("retry")}</Button>
+                    </div>
+                  ) : assignedShgs.length === 0 ? (
                     <p className="text-sm text-muted-foreground py-1">{tDetail("noShgs")}</p>
                   ) : (
                     <div className="max-h-52 overflow-y-auto space-y-1.5 pr-0.5">
-                      {shgs.map((s: SHG) => (
+                      {assignedShgs.map((s: SHG) => (
                         <div key={s.id} className="flex items-center gap-3 rounded-lg px-3 py-2.5 bg-muted/40 ring-1 ring-border/40">
                           <UsersIcon className="size-3.5 shrink-0 text-muted-foreground/60" />
                           <div className="flex-1 min-w-0">

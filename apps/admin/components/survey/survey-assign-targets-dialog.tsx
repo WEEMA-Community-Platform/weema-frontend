@@ -11,7 +11,7 @@ import {
   useSurveyDetailQuery,
   useUnassignSurveyTargetsMutation,
 } from "@/hooks/use-surveys";
-import { useUsersQuery } from "@/hooks/use-users-admin";
+import { useAllActiveFacilitatorsQuery } from "@/hooks/use-users-admin";
 import type { SurveyAssignmentTargetRow } from "@/lib/api/surveys";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -224,12 +224,7 @@ export function SurveyAssignTargetsDialog({
     { enabled: open && !!surveyId }
   );
 
-  const facilitatorsQuery = useUsersQuery({
-    page: 1,
-    pageSize: 200,
-    roles: ["ROLE_FACILITATOR"],
-    isActive: true,
-  });
+  const facilitatorsQuery = useAllActiveFacilitatorsQuery();
 
   const assignMutation = useAssignSurveyTargetsMutation();
   const unassignMutation = useUnassignSurveyTargetsMutation();
@@ -257,14 +252,14 @@ export function SurveyAssignTargetsDialog({
   const assignmentEntity = assignmentEntityFor(targetType);
   const facilitatorOptions = useMemo(
     () =>
-      (facilitatorsQuery.data?.users ?? []).map((user) => {
+      (facilitatorsQuery.data ?? []).map((user) => {
         const name = `${user.firstName} ${user.lastName}`.trim();
         return {
           value: user.id,
           label: name ? `${name} (${user.email})` : user.email,
         };
       }),
-    [facilitatorsQuery.data?.users]
+    [facilitatorsQuery.data]
   );
 
   // Keep selections only for rows still available after server-side filtering.

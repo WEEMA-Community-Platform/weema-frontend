@@ -6,14 +6,14 @@ import { useTranslations } from "next-intl";
 import { sileo } from "sileo";
 
 import {
+  useAllFederationsQuery,
   useClustersQuery,
   useCreateClusterMutation,
   useDeleteClusterMutation,
-  useFederationsQuery,
   useUpdateClusterMutation,
 } from "@/hooks/use-community";
 import { useCurrentUser } from "@/hooks/use-user";
-import { useWoredasQuery } from "@/hooks/use-base-data";
+import { useAllWoredasQuery } from "@/hooks/use-base-data";
 import type { Cluster, EntityStatus } from "@/lib/api/community";
 import { exportClustersList } from "@/lib/api/community";
 import { buildBaseDataCsv, csvUuid, downloadBaseDataCsv, exportFilename } from "@/lib/base-data-csv";
@@ -101,8 +101,8 @@ export function ClusterManager() {
     location: appliedFilterLocation.trim() || undefined,
   });
   const { data: currentUserData } = useCurrentUser();
-  const { data: woredaData } = useWoredasQuery({ page: 1, pageSize: 200, searchQuery: "" });
-  const { data: federationsData } = useFederationsQuery({ page: 1, pageSize: 200 });
+  const { data: woredaData } = useAllWoredasQuery();
+  const { data: federationsData } = useAllFederationsQuery();
 
   const createMutation = useCreateClusterMutation();
   const updateMutation = useUpdateClusterMutation();
@@ -112,13 +112,13 @@ export function ClusterManager() {
 
   const federationFilterOptions = useMemo(
     () =>
-      (federationsData?.federations ?? []).map((f) => ({ value: f.id, label: f.name })),
-    [federationsData?.federations]
+      (federationsData ?? []).map((f) => ({ value: f.id, label: f.name })),
+    [federationsData]
   );
   const woredaFilterOptions = useMemo(
     () =>
-      (woredaData?.woredas ?? []).map((w) => ({ value: w.id, label: w.name })),
-    [woredaData?.woredas]
+      (woredaData ?? []).map((w) => ({ value: w.id, label: w.name })),
+    [woredaData]
   );
 
   const resetForm = () => {

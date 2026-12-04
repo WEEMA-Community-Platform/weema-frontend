@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { getAllPages } from "@/lib/api/all-pages";
 
 import {
   createUser,
@@ -16,6 +17,20 @@ export function useUsersQuery(query: UsersListQuery) {
     queryKey: ["users", query],
     queryFn: () => getUsers(query),
   });
+}
+
+export function useAllFacilitatorsQuery(isActive?: boolean) {
+  return useQuery({
+    queryKey: ["users", "all-facilitators", isActive],
+    queryFn: () => getAllPages(
+      (page, pageSize) => getUsers({ page, pageSize, roles: ["ROLE_FACILITATOR"], isActive }),
+      (response) => response.users
+    ),
+  });
+}
+
+export function useAllActiveFacilitatorsQuery() {
+  return useAllFacilitatorsQuery(true);
 }
 
 export function useUserDetailQuery(id: string | null, options?: { enabled?: boolean }) {

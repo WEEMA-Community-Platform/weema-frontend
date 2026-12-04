@@ -7,7 +7,7 @@ import { sileo } from "sileo";
 import {
   useCreateZoneMutation,
   useDeleteZoneMutation,
-  useRegionsQuery,
+  useAllRegionsQuery,
   useUpdateZoneMutation,
   useZonesQuery,
 } from "@/hooks/use-base-data";
@@ -102,7 +102,7 @@ export function ZoneManager() {
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [pendingDeleteZone, setPendingDeleteZone] = useState<Zone | null>(null);
 
-  const regionsQuery = useRegionsQuery({ page: 1, pageSize: 100 });
+  const regionsQuery = useAllRegionsQuery();
   const zonesQuery = useZonesQuery({
     page,
     pageSize: 10,
@@ -171,11 +171,11 @@ export function ZoneManager() {
 
   const regionOptions = useMemo(
     () =>
-      (regionsQuery.data?.regions ?? []).map((region) => ({
+      (regionsQuery.data ?? []).map((region) => ({
         value: region.id,
         label: region.name,
       })),
-    [regionsQuery.data?.regions]
+    [regionsQuery.data]
   );
 
   const resetForm = () => {

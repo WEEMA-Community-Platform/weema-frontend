@@ -6,7 +6,7 @@ import { useTranslations } from "next-intl";
 import { sileo } from "sileo";
 
 import {
-  useClustersQuery,
+  useAllClustersQuery,
   useCreateSHGMutation,
   useDeleteSHGMutation,
   useLockSHGMutation,
@@ -14,8 +14,8 @@ import {
   useUnlockSHGMutation,
   useUpdateSHGMutation,
 } from "@/hooks/use-community";
-import { useKebelesQuery, useWoredasQuery } from "@/hooks/use-base-data";
-import { useUsersQuery } from "@/hooks/use-users-admin";
+import { useAllKebelesQuery, useAllWoredasQuery } from "@/hooks/use-base-data";
+import { useAllActiveFacilitatorsQuery } from "@/hooks/use-users-admin";
 import type { EntityStatus, SHG, SHGEstablishedByType } from "@/lib/api/community";
 import { exportSelfHelpGroupsList } from "@/lib/api/community";
 import { buildBaseDataCsv, csvUuid, downloadBaseDataCsv, exportFilename } from "@/lib/base-data-csv";
@@ -133,21 +133,11 @@ export function SHGManager() {
     location: appliedFilterLocation.trim() || undefined,
     isLocked: isLockedFilter,
   });
-  const { data: woredaData } = useWoredasQuery({ page: 1, pageSize: 200, searchQuery: "" });
-  const { data: kebeleData } = useKebelesQuery({ page: 1, pageSize: 200, searchQuery: "" });
-  const { data: kebeleFilterData } = useKebelesQuery({
-    page: 1,
-    pageSize: 200,
-    searchQuery: "",
-    woredaId: filterQueryParam(draftFilterWoredaId),
-  });
-  const { data: clustersData } = useClustersQuery({ page: 1, pageSize: 200 });
-  const facilitatorsQuery = useUsersQuery({
-    page: 1,
-    pageSize: 200,
-    roles: ["ROLE_FACILITATOR"],
-    isActive: true,
-  });
+  const { data: woredaData } = useAllWoredasQuery();
+  const { data: kebeleData } = useAllKebelesQuery();
+  const { data: kebeleFilterData } = useAllKebelesQuery(filterQueryParam(draftFilterWoredaId));
+  const { data: clustersData } = useAllClustersQuery();
+  const facilitatorsQuery = useAllActiveFacilitatorsQuery();
 
   const createMutation = useCreateSHGMutation();
   const updateMutation = useUpdateSHGMutation();
@@ -161,37 +151,37 @@ export function SHGManager() {
   const woredaOptions = useMemo(
     () => [
       { value: "none", label: tForm("options.noWoreda") },
-      ...(woredaData?.woredas ?? []).map((w: { id: string; name: string }) => ({ value: w.id, label: w.name })),
+      ...(woredaData ?? []).map((w: { id: string; name: string }) => ({ value: w.id, label: w.name })),
     ],
-    [woredaData?.woredas, tForm]
+    [woredaData, tForm]
   );
   const kebeleOptions = useMemo(
     () => [
       { value: "none", label: tForm("options.noKebele") },
-      ...(kebeleData?.kebeles ?? []).map((k: { id: string; name: string }) => ({ value: k.id, label: k.name })),
+      ...(kebeleData ?? []).map((k: { id: string; name: string }) => ({ value: k.id, label: k.name })),
     ],
-    [kebeleData?.kebeles, tForm]
+    [kebeleData, tForm]
   );
 
   const woredaFilterOptions = useMemo(
     () =>
-      (woredaData?.woredas ?? []).map((w) => ({ value: w.id, label: w.name })),
-    [woredaData?.woredas]
+      (woredaData ?? []).map((w) => ({ value: w.id, label: w.name })),
+    [woredaData]
   );
   const kebeleFilterOptions = useMemo(
     () =>
-      (kebeleFilterData?.kebeles ?? []).map((k) => ({ value: k.id, label: k.name })),
-    [kebeleFilterData?.kebeles]
+      (kebeleFilterData ?? []).map((k) => ({ value: k.id, label: k.name })),
+    [kebeleFilterData]
   );
   const clusterFilterOptions = useMemo(
     () =>
-      (clustersData?.clusters ?? []).map((c) => ({ value: c.id, label: c.name })),
-    [clustersData?.clusters]
+      (clustersData ?? []).map((c) => ({ value: c.id, label: c.name })),
+    [clustersData]
   );
   const facilitatorOptions = useMemo(
     () => [
       { value: "none", label: tForm("noFacilitator") },
-      ...(facilitatorsQuery.data?.users ?? []).map((user) => {
+      ...(facilitatorsQuery.data ?? []).map((user) => {
         const fullName = `${user.firstName} ${user.lastName}`.trim();
         return {
           value: user.id,
@@ -199,13 +189,12 @@ export function SHGManager() {
         };
       }),
     ],
-    [facilitatorsQuery.data?.users, tForm]
+    [facilitatorsQuery.data, tForm]
   );
   const establishedByTypeOptions = useMemo(
     () => [
       { value: "FACILITATOR", label: tForm("establishedByTypeOptions.facilitator") },
       { value: "CLUSTER_ADMIN", label: tForm("establishedByTypeOptions.clusterAdmin") },
-      { value: "SUPER_ADMIN", label: tForm("establishedByTypeOptions.superAdmin") },
     ],
     [tForm]
   );

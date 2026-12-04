@@ -72,6 +72,16 @@ export function useReligionsQuery(query: PaginatedQuery = {}) {
   });
 }
 
+export function useAllReligionsQuery() {
+  return useQuery({
+    queryKey: ["religions", "all-options"],
+    queryFn: () => getAllPages(
+      (page, pageSize) => getReligions({ page, pageSize }),
+      (response) => response.religions
+    ),
+  });
+}
+
 export function useKebelesQuery(query: KebeleListQuery = {}) {
   return useQuery({
     queryKey: ["kebeles", query],

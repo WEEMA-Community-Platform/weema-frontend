@@ -7,10 +7,10 @@ import { sileo } from "sileo";
 import {
   useCreateKebeleMutation,
   useDeleteKebeleMutation,
+  useAllWoredasQuery,
+  useAllZonesQuery,
   useKebelesQuery,
   useUpdateKebeleMutation,
-  useWoredasQuery,
-  useZonesQuery,
 } from "@/hooks/use-base-data";
 import { exportKebelesList, type Kebele } from "@/lib/api/base-data";
 import { buildBaseDataCsv, csvUuid, downloadBaseDataCsv, exportFilename } from "@/lib/base-data-csv";
@@ -85,13 +85,9 @@ export function KebeleManager() {
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [pendingDeleteKebele, setPendingDeleteKebele] = useState<Kebele | null>(null);
 
-  const zonesQuery = useZonesQuery({ page: 1, pageSize: 100 });
-  const woredasForCreateQuery = useWoredasQuery({ page: 1, pageSize: 100 });
-  const woredasForFilterDraftQuery = useWoredasQuery({
-    page: 1,
-    pageSize: 100,
-    zoneId: draftFilterZoneId || undefined,
-  });
+  const zonesQuery = useAllZonesQuery();
+  const woredasForCreateQuery = useAllWoredasQuery();
+  const woredasForFilterDraftQuery = useAllWoredasQuery(draftFilterZoneId || undefined);
   const kebelesQuery = useKebelesQuery({
     page,
     pageSize: 10,
@@ -163,16 +159,16 @@ export function KebeleManager() {
   };
 
   const zoneOptions = useMemo(
-    () => (zonesQuery.data?.zones ?? []).map((z) => ({ value: z.id, label: z.name })),
-    [zonesQuery.data?.zones]
+    () => (zonesQuery.data ?? []).map((z) => ({ value: z.id, label: z.name })),
+    [zonesQuery.data]
   );
   const woredaCreateOptions = useMemo(
-    () => (woredasForCreateQuery.data?.woredas ?? []).map((w) => ({ value: w.id, label: w.name })),
-    [woredasForCreateQuery.data?.woredas]
+    () => (woredasForCreateQuery.data ?? []).map((w) => ({ value: w.id, label: w.name })),
+    [woredasForCreateQuery.data]
   );
   const woredaFilterOptions = useMemo(
-    () => (woredasForFilterDraftQuery.data?.woredas ?? []).map((w) => ({ value: w.id, label: w.name })),
-    [woredasForFilterDraftQuery.data?.woredas]
+    () => (woredasForFilterDraftQuery.data ?? []).map((w) => ({ value: w.id, label: w.name })),
+    [woredasForFilterDraftQuery.data]
   );
 
   const resetForm = () => {

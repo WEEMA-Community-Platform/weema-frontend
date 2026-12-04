@@ -277,17 +277,26 @@ export function SHGFormDialog({
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="shg-established-by-type" required>{tForm("establishedByTypeLabel")}</Label>
-                  <SelectField
-                    id="shg-established-by-type"
-                    value={establishedByType}
-                    onValueChange={(value) =>
-                      setEstablishedByType(value as SHGEstablishedByType)
-                    }
-                    options={establishedByTypeOptions}
-                    placeholder={tForm("establishedByTypePlaceholder")}
-                    className="h-11"
-                    required
-                  />
+                  {editingSHG && establishedByType === "SUPER_ADMIN" ? (
+                    <Input
+                      id="shg-established-by-type"
+                      value={tForm("establishedByTypeOptions.superAdmin")}
+                      className={inputClass}
+                      readOnly
+                    />
+                  ) : (
+                    <SelectField
+                      id="shg-established-by-type"
+                      value={establishedByType}
+                      onValueChange={(value) =>
+                        setEstablishedByType(value as SHGEstablishedByType)
+                      }
+                      options={establishedByTypeOptions}
+                      placeholder={tForm("establishedByTypePlaceholder")}
+                      className="h-11"
+                      required
+                    />
+                  )}
                 </div>
               </div>
               <div className="space-y-1.5">

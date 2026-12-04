@@ -20,15 +20,12 @@ import {
 } from "@/components/base-data/shared";
 import { SelectField } from "@/components/base-data/select-field";
 import { SegmentedControl } from "@/components/analytics/segmented-control";
-import { useWoredasQuery, useKebelesQuery } from "@/hooks/use-base-data";
-import { useUsersQuery } from "@/hooks/use-users-admin";
+import { useAllWoredasQuery, useAllKebelesQuery } from "@/hooks/use-base-data";
+import { useAllFacilitatorsQuery } from "@/hooks/use-users-admin";
 import type {
   AnalyticsGranularity,
   EntityStatus,
 } from "@/lib/api/analytics";
-
-const FACILITATOR_ROLE = "ROLE_FACILITATOR";
-const LIST_PAGE_SIZE = 300;
 
 export type AnalyticsFilters = {
   woredaId: string;
@@ -90,20 +87,13 @@ export function AnalyticsFilterDialog({
     if (open) setDraft(filters);
   }
 
-  const woredasQuery = useWoredasQuery({ pageSize: LIST_PAGE_SIZE });
-  const kebelesQuery = useKebelesQuery({
-    pageSize: LIST_PAGE_SIZE,
-    woredaId: draft.woredaId || undefined,
-  });
-  const facilitatorsQuery = useUsersQuery({
-    page: 1,
-    pageSize: LIST_PAGE_SIZE,
-    roles: [FACILITATOR_ROLE],
-  });
+  const woredasQuery = useAllWoredasQuery();
+  const kebelesQuery = useAllKebelesQuery(draft.woredaId || undefined);
+  const facilitatorsQuery = useAllFacilitatorsQuery();
 
   const woredaOptions = useMemo(
     () =>
-      (woredasQuery.data?.woredas ?? []).map((w) => ({
+      (woredasQuery.data ?? []).map((w) => ({
         value: w.id,
         label: w.name,
       })),
@@ -111,7 +101,7 @@ export function AnalyticsFilterDialog({
   );
   const kebeleOptions = useMemo(
     () =>
-      (kebelesQuery.data?.kebeles ?? []).map((k) => ({
+      (kebelesQuery.data ?? []).map((k) => ({
         value: k.id,
         label: k.name,
       })),
@@ -119,7 +109,7 @@ export function AnalyticsFilterDialog({
   );
   const facilitatorOptions = useMemo(
     () =>
-      (facilitatorsQuery.data?.users ?? []).map((u) => ({
+      (facilitatorsQuery.data ?? []).map((u) => ({
         value: u.id,
         label: `${u.firstName} ${u.lastName}`.trim(),
       })),

@@ -7,10 +7,10 @@ import { sileo } from "sileo";
 import {
   useCreateWoredaMutation,
   useDeleteWoredaMutation,
-  useRegionsQuery,
+  useAllRegionsQuery,
+  useAllZonesQuery,
   useUpdateWoredaMutation,
   useWoredasQuery,
-  useZonesQuery,
 } from "@/hooks/use-base-data";
 import { exportWoredasList, type Woreda } from "@/lib/api/base-data";
 import { buildBaseDataCsv, csvUuid, downloadBaseDataCsv, exportFilename } from "@/lib/base-data-csv";
@@ -85,13 +85,9 @@ export function WoredaManager() {
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [pendingDeleteWoreda, setPendingDeleteWoreda] = useState<Woreda | null>(null);
 
-  const regionsQuery = useRegionsQuery({ page: 1, pageSize: 100 });
-  const zonesForCreateQuery = useZonesQuery({ page: 1, pageSize: 100 });
-  const zonesForFilterDraftQuery = useZonesQuery({
-    page: 1,
-    pageSize: 100,
-    regionId: draftFilterRegionId || undefined,
-  });
+  const regionsQuery = useAllRegionsQuery();
+  const zonesForCreateQuery = useAllZonesQuery();
+  const zonesForFilterDraftQuery = useAllZonesQuery(draftFilterRegionId || undefined);
   const woredasQuery = useWoredasQuery({
     page,
     pageSize: 10,
@@ -159,16 +155,16 @@ export function WoredaManager() {
   };
 
   const zoneCreateOptions = useMemo(
-    () => (zonesForCreateQuery.data?.zones ?? []).map((z) => ({ value: z.id, label: z.name })),
-    [zonesForCreateQuery.data?.zones]
+    () => (zonesForCreateQuery.data ?? []).map((z) => ({ value: z.id, label: z.name })),
+    [zonesForCreateQuery.data]
   );
   const regionFilterOptions = useMemo(
-    () => (regionsQuery.data?.regions ?? []).map((r) => ({ value: r.id, label: r.name })),
-    [regionsQuery.data?.regions]
+    () => (regionsQuery.data ?? []).map((r) => ({ value: r.id, label: r.name })),
+    [regionsQuery.data]
   );
   const zoneFilterOptions = useMemo(
-    () => (zonesForFilterDraftQuery.data?.zones ?? []).map((z) => ({ value: z.id, label: z.name })),
-    [zonesForFilterDraftQuery.data?.zones]
+    () => (zonesForFilterDraftQuery.data ?? []).map((z) => ({ value: z.id, label: z.name })),
+    [zonesForFilterDraftQuery.data]
   );
 
   const resetForm = () => {

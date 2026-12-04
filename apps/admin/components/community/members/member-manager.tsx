@@ -12,7 +12,7 @@ import {
   useUnlockMemberMutation,
   useUpdateMemberMutation,
 } from "@/hooks/use-members";
-import { useReligionsQuery } from "@/hooks/use-base-data";
+import { useAllReligionsQuery } from "@/hooks/use-base-data";
 import { useAllSHGsQuery } from "@/hooks/use-community";
 import type { Member } from "@/lib/api/members";
 import { exportMembersList } from "@/lib/api/members";
@@ -76,13 +76,13 @@ export function MemberManager() {
     ageTo: appliedAgeTo ? parseInt(appliedAgeTo, 10) : undefined,
   });
 
-  const { data: religionsData } = useReligionsQuery({ page: 1, pageSize: 200 });
+  const { data: religionsData } = useAllReligionsQuery();
   const allShgsQuery = useAllSHGsQuery();
   const allShgs = allShgsQuery.data;
 
   const religionOptions = useMemo(
-    () => (religionsData?.religions ?? []).map((r) => ({ value: r.id, label: r.name })),
-    [religionsData?.religions]
+    () => (religionsData ?? []).map((r) => ({ value: r.id, label: r.name })),
+    [religionsData]
   );
   const shgOptions = useMemo(
     () => (allShgs ?? []).map((s) => ({ value: s.id, label: s.name, woredaId: s.woredaId, woredaName: s.woredaName, kebeleId: s.kebeleId, kebeleName: s.kebeleName })),
