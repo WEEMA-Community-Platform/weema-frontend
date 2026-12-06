@@ -79,20 +79,12 @@ export function useSHGDetailQuery(id: string | null) {
 
 // ─── Federation hooks ─────────────────────────────────────────────────────────
 
-export function useFederationsQuery(query: FederationListQuery = {}) {
+export function useFederationsQuery(query: FederationListQuery = {}, options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: ["federations", query],
-    queryFn: () => getFederations(query),
-  });
-}
-
-export function useAllFederationsQuery() {
-  return useQuery({
-    queryKey: ["federations", "all-options"],
-    queryFn: () => getAllPages(
-      (page, pageSize) => getFederations({ page, pageSize }),
-      (response) => response.federations
-    ),
+    queryFn: ({ signal }) => getFederations(query, signal),
+    enabled: options?.enabled ?? true,
+    retry: false,
   });
 }
 
@@ -166,10 +158,12 @@ export function useRemoveClusterFromFederationMutation() {
 
 // ─── Cluster hooks ────────────────────────────────────────────────────────────
 
-export function useClustersQuery(query: ClusterListQuery = {}) {
+export function useClustersQuery(query: ClusterListQuery = {}, options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: ["clusters", query],
-    queryFn: () => getClusters(query),
+    queryFn: ({ signal }) => getClusters(query, signal),
+    enabled: options?.enabled ?? true,
+    retry: false,
   });
 }
 

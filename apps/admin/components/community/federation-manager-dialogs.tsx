@@ -13,7 +13,6 @@ import {
 } from "@/hooks/use-community";
 import type { Cluster, EntityStatus, Federation } from "@/lib/api/community";
 import { getClusters } from "@/lib/api/community";
-import { getAllPages } from "@/lib/api/all-pages";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -73,62 +72,69 @@ export function AssignClustersDialog({
   const tValidation = useTranslations("common.validation");
 
   const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [availablePage, setAvailablePage] = useState(1);
   const [assignedPage, setAssignedPage] = useState(1);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [pendingRemove, setPendingRemove] = useState<{ id: string; name: string } | null>(null);
   const [removingId, setRemovingId] = useState<string | null>(null);
+  const searchPending = search.trim() !== debouncedSearch;
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDebouncedSearch(search.trim()), 300);
+    return () => window.clearTimeout(timer);
+  }, [search]);
 
   const {
-    data: assignable,
+    data: availableData,
     isLoading: unassignedLoading,
     isError: unassignedError,
     error: unassignedLoadError,
     refetch: refetchUnassigned,
   } = useQuery({
-    queryKey: ["clusters", { assignFederationUnassigned: true }],
-    queryFn: () => getAllPages(
-      (page, pageSize) => getClusters({ page, pageSize, unAssignedFederation: true }),
-      (response) => response.clusters
-    ),
-    enabled: open && !!federation,
+    queryKey: ["clusters", { assignFederationUnassigned: true, page: availablePage, pageSize: ASSIGNABLE_PAGE_SIZE, searchQuery: debouncedSearch }],
+    queryFn: ({ signal }) => getClusters({
+      page: availablePage,
+      pageSize: ASSIGNABLE_PAGE_SIZE,
+      searchQuery: debouncedSearch || undefined,
+      unAssignedFederation: true,
+    }, signal),
+    enabled: open && !!federation && !searchPending,
+    retry: false,
   });
 
   const {
-    data: assignedClusters,
+    data: assignedData,
     isLoading: assignedLoading,
     isError: assignedError,
     error: assignedLoadError,
     refetch: refetchAssigned,
   } = useQuery({
-    queryKey: ["clusters", { federationId: federation?.id, assignModalAssigned: true }],
-    queryFn: () => getAllPages(
-      (page, pageSize) => getClusters({ federationId: federation!.id, page, pageSize }),
-      (response) => response.clusters
-    ),
+    queryKey: ["clusters", { federationId: federation?.id, assignModalAssigned: true, page: assignedPage, pageSize: ASSIGNED_PAGE_SIZE }],
+    queryFn: ({ signal }) => getClusters({
+      federationId: federation!.id,
+      page: assignedPage,
+      pageSize: ASSIGNED_PAGE_SIZE,
+    }, signal),
     enabled: open && !!federation,
+    retry: false,
   });
 
   const addMutation = useAddClustersToFederationMutation();
   const removeMutation = useRemoveClusterFromFederationMutation();
 
-  const availableClusters = assignable ?? [];
-  const currentClusters = assignedClusters ?? [];
-  const filtered = search
-    ? availableClusters.filter((c) => c.name.toLowerCase().includes(search.toLowerCase()))
-    : availableClusters;
-  const availableTotalPages = Math.max(1, Math.ceil(filtered.length / ASSIGNABLE_PAGE_SIZE));
-  const visibleAvailablePage = Math.min(availablePage, availableTotalPages);
-  const visibleAvailableClusters = filtered.slice(
-    (visibleAvailablePage - 1) * ASSIGNABLE_PAGE_SIZE,
-    visibleAvailablePage * ASSIGNABLE_PAGE_SIZE
-  );
-  const assignedTotalPages = Math.max(1, Math.ceil(currentClusters.length / ASSIGNED_PAGE_SIZE));
-  const visibleAssignedPage = Math.min(assignedPage, assignedTotalPages);
-  const visibleAssignedClusters = currentClusters.slice(
-    (visibleAssignedPage - 1) * ASSIGNED_PAGE_SIZE,
-    visibleAssignedPage * ASSIGNED_PAGE_SIZE
-  );
+  const availableClusters = availableData?.clusters ?? [];
+  const currentClusters = assignedData?.clusters ?? [];
+  const availableTotalPages = Math.max(1, availableData?.totalPages ?? 1, Math.ceil((availableData?.totalElements ?? 0) / ASSIGNABLE_PAGE_SIZE));
+  const assignedTotalPages = Math.max(1, assignedData?.totalPages ?? 1, Math.ceil((assignedData?.totalElements ?? 0) / ASSIGNED_PAGE_SIZE));
+
+  useEffect(() => {
+    if (availableData && availablePage > availableTotalPages) setAvailablePage(availableTotalPages);
+  }, [availableData, availablePage, availableTotalPages]);
+
+  useEffect(() => {
+    if (assignedData && assignedPage > assignedTotalPages) setAssignedPage(assignedTotalPages);
+  }, [assignedData, assignedPage, assignedTotalPages]);
 
   const toggle = (id: string) => {
     setSelectedIds((prev) => {
@@ -141,6 +147,7 @@ export function AssignClustersDialog({
 
   const handleClose = () => {
     setSearch("");
+    setDebouncedSearch("");
     setAvailablePage(1);
     setAssignedPage(1);
     setSelectedIds(new Set());
@@ -209,8 +216,8 @@ export function AssignClustersDialog({
               <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground mb-2">
                 {tAssign("assignedSection")}
               </p>
-              <div key={visibleAssignedPage} className="max-h-40 overflow-y-auto rounded-lg border border-border divide-y divide-border/60">
-                {assignedLoading ? (
+              <div key={assignedPage} className="max-h-40 overflow-y-auto rounded-lg border border-border divide-y divide-border/60">
+                {assignedLoading || (assignedData && assignedPage > assignedTotalPages) ? (
                   <div className="p-4 space-y-2">
                     {Array.from({ length: 2 }).map((_, i) => (
                       <Skeleton key={i} className="h-11 w-full" />
@@ -226,7 +233,7 @@ export function AssignClustersDialog({
                     {tAssign("noneAssigned")}
                   </p>
                 ) : (
-                  visibleAssignedClusters.map((c) => (
+                  currentClusters.map((c) => (
                     <div key={c.id} className="flex items-center gap-3 px-4 py-3 bg-muted/30">
                       <LayersIcon className="size-3.5 shrink-0 text-muted-foreground/70" />
                       <div className="flex-1 min-w-0">
@@ -253,14 +260,14 @@ export function AssignClustersDialog({
                   ))
                 )}
               </div>
-              {!assignedLoading && !assignedError && assignedTotalPages > 1 && (
+              {!assignedLoading && !assignedError && assignedData && assignedPage <= assignedTotalPages && assignedTotalPages > 1 && (
                 <div role="navigation" aria-label={tAssign("assignedSection")}>
                   <PaginationRow
-                    currentPage={visibleAssignedPage}
+                    currentPage={assignedPage}
                     totalPages={assignedTotalPages}
-                    totalElements={currentClusters.length}
-                    onPrev={() => setAssignedPage(Math.max(1, visibleAssignedPage - 1))}
-                    onNext={() => setAssignedPage(Math.min(assignedTotalPages, visibleAssignedPage + 1))}
+                    totalElements={assignedData.totalElements}
+                    onPrev={() => setAssignedPage(Math.max(1, assignedPage - 1))}
+                    onNext={() => setAssignedPage(Math.min(assignedTotalPages, assignedPage + 1))}
                   />
                 </div>
               )}
@@ -276,8 +283,8 @@ export function AssignClustersDialog({
                 onChange={(e) => { setSearch(e.target.value); setAvailablePage(1); }}
                 className={inputClass}
               />
-              <div key={`${visibleAvailablePage}:${search}`} className="mt-2 max-h-52 overflow-y-auto rounded-lg border border-border divide-y divide-border/60">
-                {unassignedLoading ? (
+              <div key={`${availablePage}:${debouncedSearch}`} className="mt-2 max-h-52 overflow-y-auto rounded-lg border border-border divide-y divide-border/60">
+                {searchPending || unassignedLoading || (availableData && availablePage > availableTotalPages) ? (
                   <div className="p-4 space-y-2">
                     {Array.from({ length: 3 }).map((_, i) => (
                       <Skeleton key={i} className="h-10 w-full" />
@@ -288,12 +295,12 @@ export function AssignClustersDialog({
                     <p>{unassignedLoadError instanceof Error ? unassignedLoadError.message : tValidation("unexpectedError")}</p>
                     <Button type="button" variant="outline" size="sm" onClick={() => void refetchUnassigned()}>{tActions("retry")}</Button>
                   </div>
-                ) : filtered.length === 0 ? (
+                ) : availableClusters.length === 0 ? (
                   <p className="px-4 py-8 text-sm text-center text-muted-foreground">
                     {search ? tAssign("noSearchResults") : tAssign("noAvailable")}
                   </p>
                 ) : (
-                  visibleAvailableClusters.map((c) => (
+                  availableClusters.map((c) => (
                     <label
                       key={c.id}
                       className="flex items-center gap-3 px-4 py-3 cursor-pointer hover:bg-muted/50 transition-colors"
@@ -313,14 +320,14 @@ export function AssignClustersDialog({
                   ))
                 )}
               </div>
-              {!unassignedLoading && !unassignedError && availableTotalPages > 1 && (
+              {!searchPending && !unassignedLoading && !unassignedError && availableData && availablePage <= availableTotalPages && availableTotalPages > 1 && (
                 <div role="navigation" aria-label={tAssign("addSection")}>
                   <PaginationRow
-                    currentPage={visibleAvailablePage}
+                    currentPage={availablePage}
                     totalPages={availableTotalPages}
-                    totalElements={filtered.length}
-                    onPrev={() => setAvailablePage(Math.max(1, visibleAvailablePage - 1))}
-                    onNext={() => setAvailablePage(Math.min(availableTotalPages, visibleAvailablePage + 1))}
+                    totalElements={availableData.totalElements}
+                    onPrev={() => setAvailablePage(Math.max(1, availablePage - 1))}
+                    onNext={() => setAvailablePage(Math.min(availableTotalPages, availablePage + 1))}
                   />
                 </div>
               )}
@@ -337,7 +344,7 @@ export function AssignClustersDialog({
             <Button variant="outline" onClick={handleClose} type="button">{tActions("cancel")}</Button>
             <Button
               onClick={handleAssign}
-              disabled={selectedCount === 0 || addMutation.isPending || unassignedLoading || unassignedError}
+              disabled={selectedCount === 0 || addMutation.isPending || searchPending || unassignedLoading || unassignedError}
               type="button"
             >
               {assignButtonLabel}
@@ -383,32 +390,43 @@ export function FederationDetailDialog({
   const isViewerAdmin = useIsViewerAdmin();
 
   const [activeId, setActiveId] = useState<string | null>(id);
+  const [clustersPage, setClustersPage] = useState(1);
 
   useEffect(() => {
-    if (open && id) setActiveId(id);
+    if (open && id) {
+      setActiveId(id);
+      setClustersPage(1);
+    }
   }, [open, id]);
 
   const { data, isLoading, isError, error, refetch } = useFederationDetailQuery(activeId);
   const {
-    data: clusters,
+    data: clustersData,
     isLoading: clustersLoading,
     isError: clustersError,
     error: clustersLoadError,
     refetch: refetchClusters,
   } = useQuery({
-    queryKey: ["clusters", { federationId: activeId }],
-    queryFn: () => getAllPages(
-      (page, pageSize) => getClusters({ federationId: activeId!, page, pageSize }),
-      (response) => response.clusters
-    ),
+    queryKey: ["clusters", { federationId: activeId, detailPage: clustersPage, pageSize: ASSIGNED_PAGE_SIZE }],
+    queryFn: ({ signal }) => getClusters({
+      federationId: activeId!,
+      page: clustersPage,
+      pageSize: ASSIGNED_PAGE_SIZE,
+    }, signal),
     enabled: !!activeId && open,
+    retry: false,
   });
   const removeMutation = useRemoveClusterFromFederationMutation();
   const [pendingRemove, setPendingRemove] = useState<{ id: string; name: string } | null>(null);
   const [removingId, setRemovingId] = useState<string | null>(null);
 
   const fed = data?.federation;
-  const assignedClusters = clusters ?? [];
+  const assignedClusters = clustersData?.clusters ?? [];
+  const clustersTotalPages = Math.max(1, clustersData?.totalPages ?? 1, Math.ceil((clustersData?.totalElements ?? 0) / ASSIGNED_PAGE_SIZE));
+
+  useEffect(() => {
+    if (clustersData && clustersPage > clustersTotalPages) setClustersPage(clustersTotalPages);
+  }, [clustersData, clustersPage, clustersTotalPages]);
 
   const confirmRemove = async () => {
     if (!pendingRemove || !activeId) return;
@@ -464,10 +482,10 @@ export function FederationDetailDialog({
                   <p className="text-sm font-medium mb-3">
                     {tDetail("clustersTitle")}
                     <span className="ml-1.5 text-xs font-normal text-muted-foreground">
-                      ({clustersLoading || clustersError ? "…" : assignedClusters.length})
+                      ({clustersLoading || clustersError ? "…" : (clustersData?.totalElements ?? 0)})
                     </span>
                   </p>
-                  {clustersLoading ? (
+                  {clustersLoading || (clustersData && clustersPage > clustersTotalPages) ? (
                     <div className="space-y-2">
                       {Array.from({ length: 2 }).map((_, i) => (
                         <Skeleton key={i} className="h-11 w-full rounded-lg" />
@@ -481,7 +499,7 @@ export function FederationDetailDialog({
                   ) : assignedClusters.length === 0 ? (
                     <p className="text-sm text-muted-foreground py-1">{tDetail("noClusters")}</p>
                   ) : (
-                    <div className="max-h-52 overflow-y-auto space-y-1.5 pr-0.5">
+                    <div key={clustersPage} className="max-h-52 overflow-y-auto space-y-1.5 pr-0.5">
                       {assignedClusters.map((c: Cluster) => (
                         <div key={c.id} className="flex items-center gap-3 rounded-lg px-3 py-2.5 bg-muted/40 ring-1 ring-border/40">
                           <LayersIcon className="size-3.5 shrink-0 text-muted-foreground/60" />
@@ -507,6 +525,17 @@ export function FederationDetailDialog({
                           </Button> : null}
                         </div>
                       ))}
+                    </div>
+                  )}
+                  {!clustersLoading && !clustersError && clustersData && clustersPage <= clustersTotalPages && clustersTotalPages > 1 && (
+                    <div role="navigation" aria-label={tDetail("clustersTitle")}>
+                      <PaginationRow
+                        currentPage={clustersPage}
+                        totalPages={clustersTotalPages}
+                        totalElements={clustersData.totalElements}
+                        onPrev={() => setClustersPage(Math.max(1, clustersPage - 1))}
+                        onNext={() => setClustersPage(Math.min(clustersTotalPages, clustersPage + 1))}
+                      />
                     </div>
                   )}
                 </div>

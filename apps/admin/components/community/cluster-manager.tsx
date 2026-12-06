@@ -1,12 +1,11 @@
 "use client";
 
-import { FormEvent, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useState } from "react";
 import { LayersIcon, LinkIcon, NetworkIcon, UserIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { sileo } from "sileo";
 
 import {
-  useAllFederationsQuery,
   useClustersQuery,
   useCreateClusterMutation,
   useDeleteClusterMutation,
@@ -47,6 +46,7 @@ import {
   ClusterDetailDialog,
   ClusterFormDialog,
 } from "@/components/community/cluster-manager-dialogs";
+import { PagedFederationSelect } from "@/components/community/paged-federation-select";
 
 
 export function ClusterManager() {
@@ -71,6 +71,7 @@ export function ClusterManager() {
   );
 
   const [searchQuery, setSearchQuery] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [page, setPage] = useState(1);
   const [appliedFilterStatus, setAppliedFilterStatus] = useState("");
   const [appliedFilterWoredaId, setAppliedFilterWoredaId] = useState("");
@@ -91,18 +92,23 @@ export function ClusterManager() {
   const [assigningCluster, setAssigningCluster] = useState<Cluster | null>(null);
   const [exportPending, setExportPending] = useState(false);
 
+  const searchPending = searchQuery.trim() !== debouncedSearch;
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDebouncedSearch(searchQuery.trim()), 300);
+    return () => window.clearTimeout(timer);
+  }, [searchQuery]);
+
   const clustersQuery = useClustersQuery({
     page,
     pageSize: 12,
-    searchQuery,
+    searchQuery: debouncedSearch,
     status: filterQueryParam(appliedFilterStatus) as EntityStatus | undefined,
     woredaId: filterQueryParam(appliedFilterWoredaId),
     federationId: filterQueryParam(appliedFilterFederationId),
     location: appliedFilterLocation.trim() || undefined,
-  });
+  }, { enabled: !searchPending });
   const { data: currentUserData } = useCurrentUser();
   const { data: woredaData } = useAllWoredasQuery();
-  const { data: federationsData } = useAllFederationsQuery();
 
   const createMutation = useCreateClusterMutation();
   const updateMutation = useUpdateClusterMutation();
@@ -110,11 +116,6 @@ export function ClusterManager() {
 
   const isSubmitting = createMutation.isPending || updateMutation.isPending;
 
-  const federationFilterOptions = useMemo(
-    () =>
-      (federationsData ?? []).map((f) => ({ value: f.id, label: f.name })),
-    [federationsData]
-  );
   const woredaFilterOptions = useMemo(
     () =>
       (woredaData ?? []).map((w) => ({ value: w.id, label: w.name })),
@@ -252,7 +253,7 @@ export function ClusterManager() {
         hasActiveFilters={hasFilters}
       />
 
-      {clustersQuery.isLoading ? (
+      {searchPending || clustersQuery.isLoading ? (
         <CommunityCardSkeleton rowCount={3} />
       ) : clustersQuery.isError ? (
         <div className="rounded-xl border border-primary/10 bg-card px-6 py-12 text-center">
@@ -299,7 +300,7 @@ export function ClusterManager() {
         </div>
       )}
 
-      {clustersQuery.data && clustersQuery.data.totalPages > 1 && (
+      {!searchPending && clustersQuery.data && clustersQuery.data.totalPages > 1 && (
         <PaginationRow
           currentPage={clustersQuery.data.currentPage}
           totalPages={clustersQuery.data.totalPages}
@@ -339,10 +340,9 @@ export function ClusterManager() {
               options={woredaFilterOptions}
               onValueChange={setDraftFilterWoredaId}
             />
-            <SelectField
+            <PagedFederationSelect
               value={draftFilterFederationId}
               placeholder={tFilters("federationAll")}
-              options={federationFilterOptions}
               onValueChange={setDraftFilterFederationId}
             />
             <Input

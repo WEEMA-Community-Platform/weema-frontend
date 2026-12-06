@@ -90,7 +90,7 @@ async function parseResponse<T>(response: Response): Promise<T> {
   return payload as T;
 }
 
-export async function getMembers(query: MemberListQuery = {}) {
+export async function getMembers(query: MemberListQuery = {}, signal?: AbortSignal) {
   const qs = buildQueryString({
     page: query.page ?? 1,
     "page-size": query.pageSize ?? 10,
@@ -109,6 +109,7 @@ export async function getMembers(query: MemberListQuery = {}) {
   const response = await fetch(`/api/member?${qs}`, {
     cache: "no-store",
     credentials: "include",
+    signal,
   });
   return parseResponse<MemberListResponse>(response);
 }

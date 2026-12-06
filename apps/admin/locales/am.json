@@ -521,9 +521,12 @@
     },
     "members": {
       "shgPicker": {
-        "loading": "ሁሉንም የራስ አገዝ ቡድኖች በመጫን ላይ…",
-        "loadError": "ሁሉንም የራስ አገዝ ቡድኖች መጫን አልተቻለም።",
+        "loading": "የራስ አገዝ ቡድኖች በመጫን ላይ…",
+        "loadError": "የራስ አገዝ ቡድኖች መጫን አልተቻለም።",
         "retry": "እንደገና ሞክር",
+        "search": "የራስ አገዝ ቡድኖችን ፈልግ…",
+        "noResults": "ከፍለጋው ጋር የሚዛመድ ቡድን የለም።",
+        "pages": "የራስ አገዝ ቡድኖች ገጾች",
         "woreda": "ቡድኖችን በወረዳ አጣራ",
         "kebele": "ቡድኖችን በቀበሌ አጣራ",
         "allWoredas": "ሁሉም ወረዳዎች",
@@ -756,6 +759,15 @@
         "woredaAll": "ሁሉም ወረዳዎች",
         "federationAll": "ሁሉም ፌዴሬሽኖች",
         "locationPlaceholder": "አካባቢ ይዟል"
+      },
+      "federationPicker": {
+        "search": "ፌዴሬሽኖችን ፈልግ…",
+        "loading": "ፌዴሬሽኖችን በመጫን ላይ…",
+        "noResults": "ከፍለጋዎ ጋር የሚዛመድ ፌዴሬሽን የለም።",
+        "available": "{count} ፌዴሬሽኖች ይገኛሉ",
+        "pages": "የፌዴሬሽን ገጾች",
+        "loadError": "ፌዴሬሽኖችን መጫን አልተቻለም።",
+        "retry": "እንደገና ሞክር"
       },
       "form": {
         "titleAdd": "ክላስተር ጨምር",

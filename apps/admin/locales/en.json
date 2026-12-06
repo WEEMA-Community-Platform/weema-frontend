@@ -521,9 +521,12 @@
     },
     "members": {
       "shgPicker": {
-        "loading": "Loading all self-help groups…",
-        "loadError": "Could not load all self-help groups.",
+        "loading": "Loading self-help groups…",
+        "loadError": "Could not load self-help groups.",
         "retry": "Try again",
+        "search": "Search self-help groups…",
+        "noResults": "No groups match this search.",
+        "pages": "Self-help group pages",
         "woreda": "Filter groups by woreda",
         "kebele": "Filter groups by kebele",
         "allWoredas": "All woredas",
@@ -756,6 +759,15 @@
         "woredaAll": "All woredas",
         "federationAll": "All federations",
         "locationPlaceholder": "Location contains"
+      },
+      "federationPicker": {
+        "search": "Search federations…",
+        "loading": "Loading federations…",
+        "noResults": "No federations match your search.",
+        "available": "{count, plural, one {# federation available} other {# federations available}}",
+        "pages": "Federation pages",
+        "loadError": "Could not load federations.",
+        "retry": "Retry"
       },
       "form": {
         "titleAdd": "Add cluster",

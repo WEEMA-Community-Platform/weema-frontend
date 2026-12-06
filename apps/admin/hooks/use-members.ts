@@ -29,10 +29,12 @@ function invalidateMemberDependencyQueries(queryClient: ReturnType<typeof useQue
   queryClient.invalidateQueries({ queryKey: ["survey-assignment"] });
 }
 
-export function useMembersQuery(query: MemberListQuery = {}) {
+export function useMembersQuery(query: MemberListQuery = {}, options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: ["members", query],
-    queryFn: () => getMembers(query),
+    queryFn: ({ signal }) => getMembers(query, signal),
+    enabled: options?.enabled ?? true,
+    retry: false,
   });
 }
 

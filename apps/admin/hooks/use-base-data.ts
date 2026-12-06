@@ -116,13 +116,14 @@ export function useKebelesQuery(query: KebeleListQuery = {}) {
   });
 }
 
-export function useAllKebelesQuery(woredaId?: string) {
+export function useAllKebelesQuery(woredaId?: string, options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: ["kebeles", "all-options", woredaId],
     queryFn: () => getAllPages(
       (page, pageSize) => getKebeles({ page, pageSize, woredaId }),
       (response) => response.kebeles
     ),
+    enabled: options?.enabled ?? true,
   });
 }
 

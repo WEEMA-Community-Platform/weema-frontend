@@ -316,7 +316,7 @@ export async function deleteCluster(id: string) {
 
 // ─── SHG fetch functions ──────────────────────────────────────────────────────
 
-export async function getSHGs(query: SHGListQuery = {}) {
+export async function getSHGs(query: SHGListQuery = {}, signal?: AbortSignal) {
   const qs = buildQueryString({
     page: query.page ?? 1,
     "page-size": query.pageSize ?? 10,
@@ -332,6 +332,7 @@ export async function getSHGs(query: SHGListQuery = {}) {
   });
   const response = await fetch(`/api/self-help-group?${qs}`, {
     cache: "no-store",
+    signal,
   });
   return parseResponse<SHGListResponse>(response);
 }

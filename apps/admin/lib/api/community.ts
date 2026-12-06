@@ -207,7 +207,7 @@ export type SHGDetailResponse = BaseApiResponse & {
 
 // ─── Federation fetch functions ───────────────────────────────────────────────
 
-export async function getFederations(query: FederationListQuery = {}) {
+export async function getFederations(query: FederationListQuery = {}, signal?: AbortSignal) {
   const qs = buildQueryString({
     page: query.page ?? 1,
     "page-size": query.pageSize ?? 10,
@@ -216,7 +216,7 @@ export async function getFederations(query: FederationListQuery = {}) {
     "manager-id": query.managerId,
     location: query.location,
   });
-  const response = await fetch(`/api/federation?${qs}`, { cache: "no-store" });
+  const response = await fetch(`/api/federation?${qs}`, { cache: "no-store", signal });
   return parseResponse<FederationListResponse>(response);
 }
 
@@ -273,7 +273,7 @@ export async function removeClusterFromFederation(
 
 // ─── Cluster fetch functions ──────────────────────────────────────────────────
 
-export async function getClusters(query: ClusterListQuery = {}) {
+export async function getClusters(query: ClusterListQuery = {}, signal?: AbortSignal) {
   const qs = buildQueryString({
     page: query.page ?? 1,
     "page-size": query.pageSize ?? 10,
@@ -288,7 +288,7 @@ export async function getClusters(query: ClusterListQuery = {}) {
         : String(query.unAssignedFederation),
     location: query.location,
   });
-  const response = await fetch(`/api/cluster?${qs}`, { cache: "no-store" });
+  const response = await fetch(`/api/cluster?${qs}`, { cache: "no-store", signal });
   return parseResponse<ClusterListResponse>(response);
 }
 
@@ -322,7 +322,7 @@ export async function deleteCluster(id: string) {
 
 // ─── SHG fetch functions ──────────────────────────────────────────────────────
 
-export async function getSHGs(query: SHGListQuery = {}) {
+export async function getSHGs(query: SHGListQuery = {}, signal?: AbortSignal) {
   const qs = buildQueryString({
     page: query.page ?? 1,
     "page-size": query.pageSize ?? 10,
@@ -339,6 +339,7 @@ export async function getSHGs(query: SHGListQuery = {}) {
   });
   const response = await fetch(`/api/self-help-group?${qs}`, {
     cache: "no-store",
+    signal,
   });
   return parseResponse<SHGListResponse>(response);
 }

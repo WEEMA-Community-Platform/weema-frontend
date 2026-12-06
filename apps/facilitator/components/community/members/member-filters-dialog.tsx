@@ -15,6 +15,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SelectField } from "@/components/base-data/select-field";
+import { PagedShgSelect } from "@/components/community/members/paged-shg-select";
 import { inputClass } from "@/components/base-data/shared";
 import {
   APPROVAL_STATUS_OPTIONS,
@@ -54,7 +55,6 @@ type MemberFiltersDialogProps = {
   onOpenChange: (open: boolean) => void;
   applied: MemberAppliedFilters;
   onApply: (filters: MemberAppliedFilters) => void;
-  shgOptions: { value: string; label: string }[];
   religionOptions: { value: string; label: string }[];
 };
 
@@ -63,7 +63,6 @@ export function MemberFiltersDialog({
   onOpenChange,
   applied,
   onApply,
-  shgOptions,
   religionOptions,
 }: MemberFiltersDialogProps) {
   const tFilters = useTranslations("community.members.filters");
@@ -162,11 +161,10 @@ export function MemberFiltersDialog({
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="member-filter-shg">{tFilters("shg")}</Label>
-              <SelectField
+              <PagedShgSelect
                 id="member-filter-shg"
                 value={draft.shgId}
                 placeholder={tFilters("shgAll")}
-                options={shgOptions}
                 onValueChange={(v) => setDraft((d) => ({ ...d, shgId: v }))}
               />
             </div>

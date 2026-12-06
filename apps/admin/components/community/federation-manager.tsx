@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useState } from "react";
 import { LayersIcon, LinkIcon, UserIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { sileo } from "sileo";
@@ -69,6 +69,7 @@ export function FederationManager() {
   );
 
   const [searchQuery, setSearchQuery] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [page, setPage] = useState(1);
   const [appliedFilterStatus, setAppliedFilterStatus] = useState("");
   const [appliedFilterLocation, setAppliedFilterLocation] = useState("");
@@ -86,13 +87,19 @@ export function FederationManager() {
   const [assigningFederation, setAssigningFederation] = useState<Federation | null>(null);
   const [exportPending, setExportPending] = useState(false);
 
+  const searchPending = searchQuery.trim() !== debouncedSearch;
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDebouncedSearch(searchQuery.trim()), 300);
+    return () => window.clearTimeout(timer);
+  }, [searchQuery]);
+
   const federationsQuery = useFederationsQuery({
     page,
     pageSize: 12,
-    searchQuery,
+    searchQuery: debouncedSearch,
     status: filterQueryParam(appliedFilterStatus) as EntityStatus | undefined,
     location: appliedFilterLocation.trim() || undefined,
-  });
+  }, { enabled: !searchPending });
 
   const { data: currentUserData } = useCurrentUser();
   const createMutation = useCreateFederationMutation();
@@ -198,7 +205,7 @@ export function FederationManager() {
         hasActiveFilters={hasFilters}
       />
 
-      {federationsQuery.isLoading ? (
+      {searchPending || federationsQuery.isLoading ? (
         <CommunityCardSkeleton rowCount={2} />
       ) : federationsQuery.isError ? (
         <div className="rounded-xl border border-primary/10 bg-card px-6 py-12 text-center">
@@ -242,7 +249,7 @@ export function FederationManager() {
         </div>
       )}
 
-      {federationsQuery.data && federationsQuery.data.totalPages > 1 && (
+      {!searchPending && federationsQuery.data && federationsQuery.data.totalPages > 1 && (
         <PaginationRow
           currentPage={federationsQuery.data.currentPage}
           totalPages={federationsQuery.data.totalPages}

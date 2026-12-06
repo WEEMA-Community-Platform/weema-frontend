@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { sileo } from "sileo";
 
@@ -13,7 +13,6 @@ import {
   useUpdateMemberMutation,
 } from "@/hooks/use-members";
 import { useAllReligionsQuery } from "@/hooks/use-base-data";
-import { useAllSHGsQuery } from "@/hooks/use-community";
 import type { Member } from "@/lib/api/members";
 import { exportMembersList } from "@/lib/api/members";
 import { buildBaseDataCsv, csvUuid, downloadBaseDataCsv, exportFilename } from "@/lib/base-data-csv";
@@ -35,6 +34,7 @@ export function MemberManager() {
   const { offerRequiredExport } = useEmailExportConfirmation();
   const isViewerAdmin = useIsViewerAdmin();
   const [searchQuery, setSearchQuery] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [page, setPage] = useState(1);
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [appliedStatus, setAppliedStatus] = useState("");
@@ -59,11 +59,17 @@ export function MemberManager() {
 
   const isLockedFilter =
     appliedIsLocked === "true" ? true : appliedIsLocked === "false" ? false : undefined;
+  const searchPending = searchQuery.trim() !== debouncedSearch;
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDebouncedSearch(searchQuery.trim()), 300);
+    return () => window.clearTimeout(timer);
+  }, [searchQuery]);
 
   const membersQuery = useMembersQuery({
     page,
     pageSize: 10,
-    searchQuery,
+    searchQuery: debouncedSearch,
     status: appliedStatus || undefined,
     isLocked: isLockedFilter,
     gender: appliedGender || undefined,
@@ -74,21 +80,13 @@ export function MemberManager() {
     dateOfBirthTo: appliedDobTo || undefined,
     ageFrom: appliedAgeFrom ? parseInt(appliedAgeFrom, 10) : undefined,
     ageTo: appliedAgeTo ? parseInt(appliedAgeTo, 10) : undefined,
-  });
+  }, { enabled: !searchPending });
 
   const { data: religionsData } = useAllReligionsQuery();
-  const allShgsQuery = useAllSHGsQuery();
-  const allShgs = allShgsQuery.data;
-
   const religionOptions = useMemo(
     () => (religionsData ?? []).map((r) => ({ value: r.id, label: r.name })),
     [religionsData]
   );
-  const shgOptions = useMemo(
-    () => (allShgs ?? []).map((s) => ({ value: s.id, label: s.name, woredaId: s.woredaId, woredaName: s.woredaName, kebeleId: s.kebeleId, kebeleName: s.kebeleName })),
-    [allShgs]
-  );
-
   const createMutation = useCreateMemberMutation();
   const updateMutation = useUpdateMemberMutation();
   const lockMutation = useLockMemberMutation();
@@ -264,10 +262,6 @@ export function MemberManager() {
         key={`create-${createDialogKey}`}
         open={isCreateOpen}
         onOpenChange={setIsCreateOpen}
-        shgOptions={shgOptions}
-        shgLoading={allShgsQuery.isPending}
-        shgLoadError={allShgsQuery.error instanceof Error ? allShgsQuery.error.message : null}
-        onRetryShgs={() => void allShgsQuery.refetch()}
         createMutation={createMutation}
         isSubmitting={isSubmittingCreate}
         setPage={setPage}
@@ -279,10 +273,6 @@ export function MemberManager() {
         onClose={() => setEditingMember(null)}
         onDismiss={() => setViewingId(null)}
         religionOptions={religionOptions}
-        shgOptions={shgOptions}
-        shgLoading={allShgsQuery.isPending}
-        shgLoadError={allShgsQuery.error instanceof Error ? allShgsQuery.error.message : null}
-        onRetryShgs={() => void allShgsQuery.refetch()}
         updateMutation={updateMutation}
         isSubmitting={isSubmittingEdit}
         onRequestLock={(m) => setPendingLock({ member: m, action: "lock" })}
@@ -305,14 +295,14 @@ export function MemberManager() {
         }}
         onOpenFilters={() => setIsFilterOpen(true)}
         hasActiveFilters={hasActiveFilters}
-        isLoading={membersQuery.isLoading}
-        isError={membersQuery.isError}
+        isLoading={searchPending || membersQuery.isLoading}
+        isError={!searchPending && membersQuery.isError}
         errorMessage={membersQuery.error instanceof Error ? membersQuery.error.message : undefined}
         onRetry={membersQuery.refetch}
-        members={list?.members}
+        members={searchPending ? undefined : list?.members}
         currentPage={list?.currentPage ?? 1}
         totalPages={list?.totalPages ?? 1}
-        totalElements={list?.totalElements ?? 0}
+        totalElements={searchPending ? 0 : list?.totalElements ?? 0}
         onPageChange={setPage}
         emptyMessage={emptyMessage}
         onView={(id) => {
@@ -338,7 +328,6 @@ export function MemberManager() {
         onOpenChange={setIsFilterOpen}
         applied={appliedFilters}
         onApply={applyMemberFilters}
-        shgOptions={shgOptions}
         religionOptions={religionOptions}
       />
 
